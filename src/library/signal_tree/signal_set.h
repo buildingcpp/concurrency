@@ -219,14 +219,22 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     if (timeout <= std::chrono::duration<Rep, Period>::zero())
         return select<Selector>(hint);
 
-    auto deadline = std::chrono::steady_clock::now() + timeout;
+    using clock = std::chrono::steady_clock;
+    using ticks = std::chrono::duration<long double, clock::period>;
+
+    auto now = clock::now();
+    auto deadline = clock::time_point::max();
+    // Converting to integral clock ticks can overflow even before adding the timeout.
+    auto requested = ticks{timeout};
+    if (requested < deadline - now)
+        deadline = now + std::chrono::ceil<clock::duration>(requested);
 
     while (true)
     {
         if (auto selected = select<Selector>(hint); selected.valid())
             return selected;
         // A reservation can keep the wait predicate true after the last signal is claimed.
-        if (std::chrono::steady_clock::now() >= deadline)
+        if (clock::now() >= deadline)
             return {};
         if (not blockingState_.wait_until(deadline))
             return {};

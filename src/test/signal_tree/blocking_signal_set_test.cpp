@@ -44,30 +44,20 @@ namespace
     }
 
 
-    void timed_select_wakes_for_set()
+    void timed_select_wakes_for_set(auto timeout)
     {
         blocking_signal_set<0> signals{64};
-        std::latch entered{1};
-        std::atomic<bcpp::concurrency::signal_id::value_type> selected
+        auto hint = bcpp::concurrency::signal_id{0};
+        auto ready = bcpp::concurrency::signal_id{9};
+
+        std::jthread publisher([&]
         {
-            static_cast<bcpp::concurrency::signal_id::value_type>(bcpp::concurrency::signal_id::invalid())
-        };
+            std::this_thread::sleep_for(5ms);
+            signals.set(ready);
+        });
 
-        std::jthread waiter
-        {
-            [&]
-            {
-                auto hint = bcpp::concurrency::signal_id{0};
-                entered.count_down();
-                selected.store(static_cast<bcpp::concurrency::signal_id::value_type>(signals.select(hint, 5s)));
-            }
-        };
-
-        entered.wait();
-        test_support::require(signals.set(bcpp::concurrency::signal_id{9}), "cross-thread signal must be publishable");
-        waiter.join();
-
-        test_support::require(selected.load() == 9, "empty-to-nonempty transition must wake a timed selector");
+        test_support::require(signals.select(hint, timeout) == ready,
+                "empty-to-nonempty transition must wake a timed selector");
     }
 
 
@@ -417,7 +407,15 @@ int main()
     {
         test_support::run("ordinary blocking-set select", ordinary_select_remains_immediate);
         test_support::run("timed select of ready signal", timed_select_returns_ready_signal);
-        test_support::run("timed select wakes for set", timed_select_wakes_for_set);
+        test_support::run("timed select wakes for set", [] { timed_select_wakes_for_set(5s); });
+        test_support::run("maximum nanoseconds wait for set", []
+        {
+            timed_select_wakes_for_set(std::chrono::nanoseconds::max());
+        });
+        test_support::run("maximum milliseconds wait for set", []
+        {
+            timed_select_wakes_for_set(std::chrono::milliseconds::max());
+        });
         test_support::run("stop wakes timed select", stop_wakes_timed_select);
         test_support::run("zero timeout is immediate selection", zero_timeout_is_one_immediate_attempt);
         test_support::run("signal_set<0> physical-tree count",
