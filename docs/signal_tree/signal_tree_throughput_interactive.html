@@ -1,4 +1,6 @@
-<h2 class="sr-only">Interactive throughput comparison: Signal Tree variants vs queue baselines across thread counts.</h2>
+<h2>Completed select/set pairs per second</h2>
+<p>The seven-ID series uses the original same-leaf cycles. The scheduling locality
+  study measures cross-tree cycles separately.</p>
 
 <div style="padding: 1rem 0;">
 
@@ -6,8 +8,8 @@
     <div style="display: flex; align-items: center;">
       <span style="color: var(--color-text-secondary); margin-right: 8px; min-width: 58px; font-size:18; font-weight:bold;">Workload Type:</span>
       <div id="workload-group" style="display: inline-flex; gap: 4px;">
-        <button data-val="static" class="seg-btn seg-on">Static</button>
-        <button data-val="adversarial" class="seg-btn">Adversarial</button>
+        <button data-val="static" class="seg-btn seg-on">Same ID</button>
+        <button data-val="adversarial" class="seg-btn">Seven IDs in one leaf</button>
       </div>
     </div>
     <div style="display: flex; align-items: center;">

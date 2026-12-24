@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444">
+<title>Work Contract creation order</title>
+<rect width="1000" height="444" fill="#ffffff"/>
+<g font-family="Lato, Arial, sans-serif" font-size="17">
+<text x="28" y="36" fill="#162e43" text-anchor="start" font-size="25" font-weight="700">Work Contract creation order</text>
+<text x="972" y="35" fill="#43596b" text-anchor="end" font-size="18" font-weight="400">Million callbacks per second</text>
+<text x="70" y="75" fill="#162e43" text-anchor="start" font-size="19" font-weight="700">Stage first</text>
+<polyline points="70.00,338.00 460.00,338.00" fill="none" stroke="#91a5b4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="344" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="70.00,291.20 460.00,291.20" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="297.2" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">50</text>
+<polyline points="70.00,244.40 460.00,244.40" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="250.4" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">100</text>
+<polyline points="70.00,197.60 460.00,197.60" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="203.6" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">150</text>
+<polyline points="70.00,150.80 460.00,150.80" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="156.8" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">200</text>
+<polyline points="70.00,104.00 460.00,104.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="110" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">250</text>
+<text x="70" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">1</text>
+<text x="125.714" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="237.143" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">4</text>
+<text x="460" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">8</text>
+<text x="265" y="388" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Threads</text>
+<polyline points="70.00,314.26 70.00,312.61" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="125.71,320.55 125.71,320.04" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="237.14,325.99 237.14,325.53" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="460.00,322.81 460.00,321.35" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,313.20 125.71,320.13 237.14,325.77 460.00,322.44" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(70.00 313.20)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(125.71 320.13)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(237.14 325.77)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(460.00 322.44)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="70.00,313.57 70.00,312.77" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="125.71,299.38 125.71,291.41" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="237.14,269.95 237.14,267.46" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="460.00,196.46 460.00,171.30" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,313.48 125.71,292.28 237.14,268.31 460.00,183.76" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(70.00 313.48)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(125.71 292.28)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(237.14 268.31)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(460.00 183.76)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<polyline points="70.00,313.86 70.00,312.99" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="125.71,310.52 125.71,288.87" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="237.14,273.44 237.14,272.51" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="460.00,210.70 460.00,183.21" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,313.36 125.71,294.74 237.14,273.22 460.00,206.07" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(70.00 313.36)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(125.71 294.74)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(237.14 273.22)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(460.00 206.07)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<text x="564" y="75" fill="#162e43" text-anchor="start" font-size="19" font-weight="700">Chain first</text>
+<polyline points="564.00,338.00 954.00,338.00" fill="none" stroke="#91a5b4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="344" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="564.00,291.20 954.00,291.20" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="297.2" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">50</text>
+<polyline points="564.00,244.40 954.00,244.40" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="250.4" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">100</text>
+<polyline points="564.00,197.60 954.00,197.60" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="203.6" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">150</text>
+<polyline points="564.00,150.80 954.00,150.80" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="156.8" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">200</text>
+<polyline points="564.00,104.00 954.00,104.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="550" y="110" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">250</text>
+<text x="564" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">1</text>
+<text x="619.714" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="731.143" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">4</text>
+<text x="954" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">8</text>
+<text x="759" y="388" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Threads</text>
+<polyline points="564.00,315.04 564.00,314.10" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="619.71,313.44 619.71,300.65" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="731.14,286.39 731.14,271.87" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="954.00,252.35 954.00,231.23" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="564.00,314.62 619.71,310.36 731.14,276.14 954.00,233.50" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(564.00 314.62)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(619.71 310.36)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(731.14 276.14)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(954.00 233.50)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="564.00,315.11 564.00,314.13" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="619.71,293.47 619.71,291.69" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="731.14,251.82 731.14,248.90" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="954.00,169.07 954.00,135.43" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="564.00,314.85 619.71,292.39 731.14,250.49 954.00,144.46" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(564.00 314.85)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(619.71 292.39)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(731.14 250.49)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(954.00 144.46)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<polyline points="564.00,315.26 564.00,314.22" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="619.71,293.18 619.71,291.85" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="731.14,251.97 731.14,250.10" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="954.00,168.98 954.00,129.73" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="564.00,314.28 619.71,292.17 731.14,250.47 954.00,152.48" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(564.00 314.28)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(619.71 292.17)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(731.14 250.47)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(954.00 152.48)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<polyline points="52.00,416.00 89.00,416.00" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(70.00 416.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<text x="101" y="422" fill="#162e43" text-anchor="start" font-size="18" font-weight="700">Follow hint</text>
+<polyline points="365.33,416.00 402.33,416.00" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(383.33 416.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="414.333" y="422" fill="#162e43" text-anchor="start" font-size="18" font-weight="700">Prefer range</text>
+<polyline points="678.67,416.00 715.67,416.00" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(696.67 416.00)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<text x="727.667" y="422" fill="#162e43" text-anchor="start" font-size="18" font-weight="700">Periodic scan</text>
+</g></svg>

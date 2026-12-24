@@ -1,0 +1,17 @@
+trial,layout,policy,mean_trees,same_tree_percent,samples
+1,shuffled,follow,1.980,66.902,164054
+1,cross-tree,shard,8.000,0.000,31138
+1,same-leaf,follow,7.876,0.442,24643
+1,cross-tree,follow,2.129,61.520,163306
+2,shuffled,follow,2.001,66.314,164380
+2,cross-tree,shard,8.000,0.000,34756
+2,cross-tree,follow,2.125,61.409,163538
+2,same-leaf,follow,7.902,0.352,23153
+3,same-leaf,follow,7.999,0.002,29590
+3,cross-tree,shard,8.000,0.000,45463
+3,shuffled,follow,1.982,67.020,163926
+3,cross-tree,follow,2.064,62.964,162259
+4,cross-tree,shard,8.000,0.000,81202
+4,cross-tree,follow,2.095,62.314,161010
+4,same-leaf,follow,7.549,1.640,55394
+4,shuffled,follow,1.957,67.624,163535

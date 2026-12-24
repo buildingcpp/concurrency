@@ -41,15 +41,16 @@
 </head>
 <body>
 <main>
-  <h1>Signal Tree Benchmarks</h1>
-
+  <h1>Signal Tree benchmarks</h1>
+  <p>These charts show recorded runs. The benchmark sources and build options
+    are in the <a href="https://github.com/buildingcpp/concurrency/blob/main/src/library/signal_tree/TESTING.md#benchmarks">test guide</a>.</p>
 
   <section>
     <h2>Throughput</h2>
     <p>
-      Static and adversarial throughput comparison across Signal Tree variants
-      and queue baselines.
+      These recorded runs republish the same ID or cycle through seven IDs in a single leaf.
       <a href="signal_tree_throughput_interactive.html">Open standalone.</a>
+      <a href="https://github.com/buildingcpp/concurrency/tree/main/research/scheduling_locality">Cross-tree experiments</a>
     </p>
     <iframe src="signal_tree_throughput_interactive.html" title="Signal Tree throughput benchmark explorer" height=700></iframe>
   </section>
@@ -57,7 +58,8 @@
   <section>
     <h2>Service Distance</h2>
     <p>
-      Service-distance envelope, coverage failure, and selection-uniformity view.
+      Selecting one ID schedules its partner. Check coverage alongside the
+      service-distance percentiles.
       <a href="signal_tree_service_distance_v2.html">Open standalone.</a>
     </p>
     <iframe src="signal_tree_service_distance_v2.html" title="Signal Tree service-distance benchmark explorer" height=500></iframe>

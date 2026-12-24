@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace bcpp::benchmark
+namespace bcpp::concurrency::benchmark
 {
 
     struct wc_baseline_adapter
@@ -44,4 +44,4 @@ namespace bcpp::benchmark
         std::vector<work_contract>  handles_;
     };
 
-} // namespace bcpp::benchmark
+} // namespace bcpp::concurrency::benchmark

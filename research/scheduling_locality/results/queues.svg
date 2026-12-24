@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444">
+<title>Shared containers on cross-tree cycles</title>
+<rect width="1000" height="444" fill="#ffffff"/>
+<g font-family="Lato, Arial, sans-serif" font-size="17">
+<text x="28" y="36" fill="#162e43" text-anchor="start" font-size="25" font-weight="700">Shared containers on cross-tree cycles</text>
+<text x="972" y="35" fill="#43596b" text-anchor="end" font-size="18" font-weight="400">Million pairs per second</text>
+<polyline points="70.00,338.00 710.00,338.00" fill="none" stroke="#91a5b4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="344" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="70.00,286.00 710.00,286.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="292" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">12</text>
+<polyline points="70.00,234.00 710.00,234.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="240" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">24</text>
+<polyline points="70.00,182.00 710.00,182.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="188" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">36</text>
+<polyline points="70.00,130.00 710.00,130.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="136" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">48</text>
+<polyline points="70.00,78.00 710.00,78.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="84" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">60</text>
+<text x="70" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">1</text>
+<text x="161.429" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="344.286" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">4</text>
+<text x="710" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">8</text>
+<text x="390" y="388" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Threads</text>
+<polyline points="70.00,117.16 70.00,109.11" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.43,235.44 161.43,228.45" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="344.29,259.79 344.29,250.87" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="710.00,237.37 710.00,229.74" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,113.64 161.43,234.42 344.29,254.35 710.00,233.71" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(70.00 113.64)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(161.43 234.42)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(344.29 254.35)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(710.00 233.71)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="70.00,160.56 70.00,155.52" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.43,275.36 161.43,269.38" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="344.29,279.05 344.29,277.44" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="710.00,290.68 710.00,282.58" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,159.59 161.43,272.22 344.29,278.10 710.00,288.55" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(70.00 159.59)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(161.43 272.22)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(344.29 278.10)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(710.00 288.55)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<polyline points="70.00,200.79 70.00,191.08" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.43,296.44 161.43,290.89" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="344.29,305.65 344.29,296.58" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="710.00,319.15 710.00,315.54" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,195.30 161.43,294.04 344.29,300.51 710.00,316.21" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(70.00 195.30)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(161.43 294.04)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(344.29 300.51)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(710.00 316.21)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<polyline points="70.00,213.38 70.00,197.37" fill="none" stroke="#7b489d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.43,312.50 161.43,309.99" fill="none" stroke="#7b489d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="344.29,315.22 344.29,312.11" fill="none" stroke="#7b489d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="710.00,321.16 710.00,316.92" fill="none" stroke="#7b489d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.00,198.67 161.43,310.26 344.29,313.78 710.00,320.73" fill="none" stroke="#7b489d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 6"/>
+<g transform="translate(70.00 198.67)" fill="#7b489d" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(161.43 310.26)" fill="#7b489d" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(344.29 313.78)" fill="#7b489d" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L5 4 -5 4Z"/></g>
+<g transform="translate(710.00 320.73)" fill="#7b489d" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L5 4 -5 4Z"/></g>
+<polyline points="718.00,320.73 737.00,320.73 748.00,320.73" fill="none" stroke="#7b489d" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="757" y="326.732" fill="#7b489d" text-anchor="start" font-size="18" font-weight="700">Boost.Lockfree</text>
+<text x="969" y="326.732" fill="#7b489d" text-anchor="end" font-size="18" font-weight="700">4.0</text>
+<polyline points="718.00,316.21 737.00,292.73 748.00,292.73" fill="none" stroke="#325fc4" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="757" y="298.732" fill="#325fc4" text-anchor="start" font-size="18" font-weight="700">oneTBB</text>
+<text x="969" y="298.732" fill="#325fc4" text-anchor="end" font-size="18" font-weight="700">5.0</text>
+<polyline points="718.00,288.55 737.00,264.73 748.00,264.73" fill="none" stroke="#00796e" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="757" y="270.732" fill="#00796e" text-anchor="start" font-size="18" font-weight="700">MoodyCamel</text>
+<text x="969" y="270.732" fill="#00796e" text-anchor="end" font-size="18" font-weight="700">11.4</text>
+<polyline points="718.00,233.71 737.00,233.71 748.00,233.71" fill="none" stroke="#b4491c" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="757" y="239.715" fill="#b4491c" text-anchor="start" font-size="18" font-weight="700">ST · 512 IDs</text>
+<text x="969" y="239.715" fill="#b4491c" text-anchor="end" font-size="18" font-weight="700">24.1</text>
+<text x="28" y="425" fill="#43596b" text-anchor="start" font-size="17" font-weight="400">Markers show five-run medians. Vertical lines show the range. Values at right use eight threads.</text>
+</g></svg>

@@ -16,24 +16,7 @@ https://github.com/buildingcpp/concurrency
 - [CppCon 2025: Work Contracts in Action - Advancing High-performance, Low-latency Concurrency in C++](https://www.youtube.com/watch?v=5ghAa7B5bF0)
 - [C++Now 2026: Signal Trees - A Deep Dive into a High-Performance Alternative to Queue-Based Task Scheduling](../../../docs/signal_tree/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)
 
-## The Benchmarks
-
-## Throughput benchmark
-
-The throughput benchmark measures the steady-state hot path: a thread selects a ready signal and immediately sets that same signal again. This is the best-case locality workload, and it answers the basic performance question: how fast can the structure repeatedly clear and re-set ready work under contention? The benchmark also reports signal-selection CV and thread-work CV, so it is not only measuring speed but also whether work is spread evenly across signals and worker threads. The current results show Signal Tree scaling far beyond the queue baselines while keeping both CV values very low.
-
-## Adversarial throughput benchmark
-
-The adversarial throughput benchmark measures cache-hostile signal migration. Instead of re-setting the same signal, each selected signal is replaced by a different physical signal: select X; set next[X]. This removes the hot-cache advantage of the static throughput test and better models workloads where readiness moves through a changing set of signals. Logical signals are mapped through a densest placement pass so the test does not accidentally measure bad ID layout. The current results show that Signal Tree still sustains high throughput and good fairness under migration.
-
-## Service-distance benchmark
-
-The service-distance benchmark measures fairness rather than raw speed. It tracks how long a scheduled signal waits before being serviced again, normalized by the active signal count. FIFO queues should stay near 1.0x, while Signal Tree is expected to have a wider non-FIFO envelope but no coverage failures. The important result is that Signal Tree services every scheduled signal, with a bounded service envelope, while some queue-like implementations may show either FIFO-flat behavior or, in the MoodyCamel case, visible coverage failure under this workload.
-
-
-## Benchmark Results
-
-- [Interactive benchmark dashboard](https://buildingcpp.github.io/signal_tree/)
+[Tests and benchmarks](TESTING.md) · [Scheduling locality study](../../../research/scheduling_locality/README.md)
 
 # Signal Tree Size and Capacity
 

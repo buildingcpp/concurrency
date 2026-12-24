@@ -23,13 +23,7 @@
 
 namespace service_distance_benchmark
 {
-    // Benchmark configuration.
-    // target_num_signals is the target number of signals active in the shared
-    // queue at steady state.  The actual active count is rounded down to an
-    // even per-thread partition for thread counts that do not divide it.
-    //
-    // K ids are active, K paired ids are clear, and the remaining address
-    // space is unused sparse slack.
+    // Each pair starts with one ready ID.
     inline constexpr auto target_num_signals = std::size_t{1 << 14};
     inline constexpr auto id_space_factor    = std::size_t{4};
     static_assert(id_space_factor >= 2);
@@ -238,7 +232,7 @@ namespace service_distance_benchmark
         std::cout << "workload: shared queue, deterministic two-signal cycles\n";
         std::cout << "id_layout: fixed-seed shuffled 2-id cycles across "
                   << id_space_factor << "x sparse id space\n";
-        std::cout << "coverage: measured over scheduled 2-cycle ids only\n";
+        std::cout << "coverage: IDs with a measured interval across all pairs\n";
         std::cout << "target_num_signals: " << target_num_signals << "\n";
         std::cout << "duration_ms: " << durationMs << "\n";
         std::cout << "legend:\n";
@@ -246,7 +240,7 @@ namespace service_distance_benchmark
                   << " coefficient of variation >= " << cv_bad_threshold
                   << " (standard deviation >= mean)\n";
         std::cout << "  " << ansi_coverage_failure << "  " << ansi_reset
-                  << " coverage failure: scheduled signals which were never serviced\n";
+                  << " coverage failure: participating IDs without a measured interval\n";
     }
 
 
@@ -330,40 +324,8 @@ namespace service_distance_benchmark
 
     //==============================================================================
     //
-    // Service-distance benchmark.
-    //
-    // One shared queue under test.  All threads compete on it.  The queue holds
-    // exactly K active signals at steady state.
-    //
-    // This version does not use per-thread parked pools.  Instead, the benchmark
-    // builds K disjoint two-signal cycles.  Exactly one signal in each pair is
-    // active at any moment.  When a worker pops x, it pushes next[x], which is
-    // guaranteed clear by construction.
-    //
-    // Hot loop:
-    //     x = queue.pop(hint)           // x becomes clear
-    //     y = next[x]                   // y is known clear
-    //     queue.push(y, before_publish) // timestamp y immediately before publication
-    //                                   // y becomes active
-    //
-    // Service distance is measured as queue residence: timestamp at publication,
-    // sample at the next pop of that same id.  The global epoch increments once
-    // per pop across all threads, so a FIFO queue with K active signals should
-    // converge to K epochs of residence, i.e. 1.0x after normalization.
-    //
-    // Coverage accounting is reported over the scheduled population only: the 2K
-    // ids participating in the K two-signal cycles.  Unused sparse address-space
-    // slack is intentionally excluded.  This catches algorithms that produce
-    // attractive service-distance percentiles over a subset while completely
-    // failing to service other scheduled ids.
-    //
-    // ID layout:
-    //   The id space is sparse relative to K.  The benchmark uses a fixed-seed
-    //   deterministic shuffle of the whole id space, then builds K shuffled pairs.
-    //   The first id in each pair is initially active; the second id is initially
-    //   clear.  The read-only next[] map alternates each pair forever.
-    //
-    //==============================================================================
+    // Count pops from the pre-publication timestamp to the next pop of that ID.
+    // Each worker alternates the two IDs of whichever pair it selects.
     template <algorithm Algorithm>
     void run_benchmark
     (
@@ -375,7 +337,6 @@ namespace service_distance_benchmark
         using selection_hint = typename container_type::selection_hint;
         using signal_index   = typename container_type::signal_index;
 
-        // Target K = signals active in the shared queue at any moment.
         auto activeSignalCount = target_num_signals;
 
         // Only 2K ids participate in this benchmark; the remaining ids are
@@ -451,9 +412,7 @@ namespace service_distance_benchmark
                         auto epoch = globalEpoch.fetch_add(1, std::memory_order_relaxed) + 1;
                         auto prev = signalTimestamp[xIndex].load(std::memory_order_relaxed);
 
-                        // Skip the first selection of each signal: timestamp 0
-                        // means the id was part of initial seeding rather than
-                        // a measured push event.
+                        // The initial seed of each pair has no timestamp.
                         if (prev != 0)
                         {
                             ++localSampledCount[xIndex];
@@ -464,11 +423,7 @@ namespace service_distance_benchmark
                         auto y = nextSignal[xIndex];
                         auto yIndex = static_cast<std::size_t>(y);
 
-                        // y is paired with x and is known clear because exactly
-                        // one signal in each pair is active at any moment.  Stamp
-                        // it immediately before publication.  This keeps queue-
-                        // residence measurement from including backend push
-                        // spinning/retry time while y is still invisible.
+                        // Only this worker can publish the other member of the pair.
                         queue->push
                         (
                             y, [&]{signalTimestamp[yIndex].store(globalEpoch.load(std::memory_order_relaxed),std::memory_order_relaxed);}

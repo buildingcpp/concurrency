@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444">
+<title>How a preferred search range affects Signal Tree throughput</title>
+<rect width="1000" height="444" fill="#ffffff"/>
+<g font-family="Lato, Arial, sans-serif" font-size="17">
+<text x="28" y="36" fill="#162e43" text-anchor="start" font-size="25" font-weight="700">How a preferred search range affects Signal Tree throughput</text>
+<g transform="translate(27 208) rotate(-90)">
+<text x="0" y="0" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Million select/set pairs per second</text>
+</g>
+<polyline points="86.00,338.00 538.00,338.00" fill="none" stroke="#91a5b4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="344" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="86.00,286.00 538.00,286.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="292" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">70</text>
+<polyline points="86.00,234.00 538.00,234.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="240" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">140</text>
+<polyline points="86.00,182.00 538.00,182.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="188" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">210</text>
+<polyline points="86.00,130.00 538.00,130.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="136" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">280</text>
+<polyline points="86.00,78.00 538.00,78.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="84" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">350</text>
+<text x="86" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">1</text>
+<text x="150.571" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="279.714" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">4</text>
+<text x="538" y="365" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">8</text>
+<text x="312" y="388" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Threads</text>
+<polyline points="86.00,303.94 86.00,302.34" fill="none" stroke="#183d61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.57,271.93 150.57,267.35" fill="none" stroke="#183d61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="279.71,213.79 279.71,198.83" fill="none" stroke="#183d61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="538.00,127.43 538.00,84.59" fill="none" stroke="#183d61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="86.00,302.64 150.57,270.25 279.71,205.02 538.00,99.93" fill="none" stroke="#183d61" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(86.00 302.64)" fill="#183d61" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(150.57 270.25)" fill="#183d61" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(279.71 205.02)" fill="#183d61" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(538.00 99.93)" fill="#183d61" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<polyline points="86.00,300.14 86.00,298.76" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.57,320.42 150.57,319.22" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="279.71,324.59 279.71,323.06" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="538.00,320.75 538.00,319.44" fill="none" stroke="#b4491c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="86.00,299.54 150.57,320.24 279.71,323.66 538.00,320.12" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(86.00 299.54)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(150.57 320.24)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(279.71 323.66)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(538.00 320.12)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="86.00,301.64 86.00,298.44" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.57,281.22 150.57,275.69" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="279.71,210.13 279.71,206.11" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="538.00,139.49 538.00,106.36" fill="none" stroke="#00796e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="86.00,300.62 150.57,279.28 279.71,207.29 538.00,109.79" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(86.00 300.62)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(150.57 279.28)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(279.71 207.29)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(538.00 109.79)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<polyline points="86.00,301.17 86.00,298.70" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.57,276.01 150.57,271.29" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="279.71,222.58 279.71,212.94" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="538.00,139.16 538.00,126.87" fill="none" stroke="#325fc4" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="86.00,299.17 150.57,273.25 279.71,215.04 538.00,130.67" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(86.00 299.17)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(150.57 273.25)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(279.71 215.04)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(538.00 130.67)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<polyline points="545.00,99.93 575.00,99.93 585.00,99.93" fill="none" stroke="#183d61" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="595" y="104.925" fill="#183d61" text-anchor="start" font-size="17" font-weight="700">Default search</text>
+<text x="595" y="126.925" fill="#43596b" text-anchor="start" font-size="16" font-weight="400">Next ID in the same 64-bit word</text>
+<text x="970" y="104.925" fill="#183d61" text-anchor="end" font-size="18" font-weight="700">320.5</text>
+<polyline points="545.00,109.79 575.00,163.93 585.00,163.93" fill="none" stroke="#00796e" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="595" y="168.925" fill="#00796e" text-anchor="start" font-size="17" font-weight="700">Prefer one range per thread</text>
+<text x="595" y="190.925" fill="#43596b" text-anchor="start" font-size="16" font-weight="400">Next ID in a different tree</text>
+<text x="970" y="168.925" fill="#00796e" text-anchor="end" font-size="18" font-weight="700">307.2</text>
+<polyline points="545.00,130.67 575.00,227.93 585.00,227.93" fill="none" stroke="#325fc4" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="595" y="232.925" fill="#325fc4" text-anchor="start" font-size="17" font-weight="700">Prefer a range on 63 of 64 tries</text>
+<text x="595" y="254.925" fill="#43596b" text-anchor="start" font-size="16" font-weight="400">Next ID in a different tree</text>
+<text x="970" y="232.925" fill="#325fc4" text-anchor="end" font-size="18" font-weight="700">279.1</text>
+<polyline points="545.00,320.12 575.00,320.12 585.00,320.12" fill="none" stroke="#b4491c" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="595" y="325.123" fill="#b4491c" text-anchor="start" font-size="17" font-weight="700">Default search</text>
+<text x="595" y="347.123" fill="#43596b" text-anchor="start" font-size="16" font-weight="400">Next ID in a different tree</text>
+<text x="970" y="325.123" fill="#b4491c" text-anchor="end" font-size="18" font-weight="700">24.1</text>
+<text x="28" y="425" fill="#43596b" text-anchor="start" font-size="16" font-weight="700">512 IDs per tree</text>
+<text x="970" y="425" fill="#43596b" text-anchor="end" font-size="16" font-weight="400">Median of five runs · Vertical lines show min to max · Values at right use eight threads</text>
+</g></svg>

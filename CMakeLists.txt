@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(SIGNAL_TREE_BUILD_BENCHMARK "build signal tree benchmarks" OFF)
+option(CONCURRENCY_BUILD_LOCALITY "build scheduling locality experiments" OFF)
 option(SIGNAL_TREE_BUILD_TESTS "build signal tree tests" ${PROJECT_IS_TOP_LEVEL})
 option(WORK_CONTRACT_BUILD_BENCHMARK "build work contract throughput benchmark" OFF)
 option(WORK_CONTRACT_BUILD_EXAMPLES "build work contract examples" ${PROJECT_IS_TOP_LEVEL})
@@ -83,3 +84,7 @@ if (SIGNAL_TREE_BUILD_TESTS OR WORK_CONTRACT_BUILD_TESTS)
 endif()
 
 add_subdirectory(src)
+
+if (CONCURRENCY_BUILD_LOCALITY)
+    add_subdirectory(research/scheduling_locality)
+endif()

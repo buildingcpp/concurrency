@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444">
+<title>How long do ready contracts wait when one thread pauses?</title>
+<rect width="1000" height="444" fill="#ffffff"/>
+<g font-family="Lato, Arial, sans-serif" font-size="17">
+<text x="28" y="36" fill="#162e43" text-anchor="start" font-size="25" font-weight="700">How long do ready contracts wait when one thread pauses?</text>
+<g transform="translate(25 209) rotate(-90)">
+<text x="0" y="0" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Initial requests still waiting</text>
+</g>
+<text x="111" y="76" fill="#162e43" text-anchor="start" font-size="18" font-weight="700">First 3 ms</text>
+<polyline points="111.00,333.00 356.00,333.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="99" y="339" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="111.00,276.00 356.00,276.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="99" y="282" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">4,096</text>
+<polyline points="111.00,219.00 356.00,219.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="99" y="225" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">8,192</text>
+<polyline points="111.00,162.00 356.00,162.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="99" y="168" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">12,288</text>
+<polyline points="111.00,105.00 356.00,105.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="99" y="111" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">16,384</text>
+<text x="111" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">0</text>
+<text x="192.667" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">1</text>
+<text x="274.333" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="356" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">3</text>
+<polyline points="111.00,105.00 192.67,276.00 274.33,333.00" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(111.00 105.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(192.67 276.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<g transform="translate(274.33 333.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="111.00,105.00 192.67,307.20 274.33,308.26 356.00,309.29" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(111.00 105.00)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(192.67 307.20)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(274.33 308.26)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(356.00 309.29)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<polyline points="111.00,105.00 192.67,304.50 274.33,304.50 356.00,304.50" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(111.00 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(192.67 304.50)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(274.33 304.50)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(356.00 304.50)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="467" y="76" fill="#162e43" text-anchor="start" font-size="18" font-weight="700">Remaining requests from 2 ms onward</text>
+<polyline points="467.00,333.00 960.00,333.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="339" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">0</text>
+<polyline points="467.00,276.00 960.00,276.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="282" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">512</text>
+<polyline points="467.00,219.00 960.00,219.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="225" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">1,024</text>
+<polyline points="467.00,162.00 960.00,162.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="168" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">1,536</text>
+<polyline points="467.00,105.00 960.00,105.00" fill="none" stroke="#dce4eb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="455" y="111" fill="#43596b" text-anchor="end" font-size="17" font-weight="400">2,048</text>
+<text x="467" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">2</text>
+<text x="542.203" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">20</text>
+<text x="625.763" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">40</text>
+<text x="709.322" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">60</text>
+<text x="792.881" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">80</text>
+<text x="876.441" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">100</text>
+<text x="960" y="359" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">120</text>
+<polyline points="876.44,101.00 876.44,333.00" fill="none" stroke="#43596b" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 5"/>
+<text x="866.441" y="150" fill="#43596b" text-anchor="end" font-size="16" font-weight="400">Thread returns</text>
+<polyline points="467.00,333.00" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(467.00 333.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<polyline points="467.00,135.06 471.18,143.30 475.36,153.54 479.53,164.67 483.71,175.69 487.89,184.15 492.07,194.40 496.25,204.08 500.42,215.55 504.60,225.01 508.78,233.58 512.96,245.83 517.14,256.52 521.31,265.31 525.49,272.21 529.67,281.57 533.85,289.92 538.03,303.72 542.20,316.63 546.38,329.77 550.56,333.00" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(467.00 135.06)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(542.20 316.63)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<g transform="translate(550.56 333.00)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<polyline points="467.00,105.00 471.18,105.00 475.36,105.00 479.53,105.00 483.71,105.00 487.89,105.00 492.07,105.00 496.25,105.00 500.42,105.00 504.60,105.00 508.78,105.00 512.96,105.00 517.14,105.00 521.31,105.00 525.49,105.00 529.67,105.00 533.85,105.00 538.03,105.00 542.20,105.00 546.38,105.00 550.56,105.00 554.74,105.00 558.92,105.00 563.09,105.00 567.27,105.00 571.45,105.00 575.63,105.00 579.81,105.00 583.98,105.00 588.16,105.00 592.34,105.00 596.52,105.00 600.69,105.00 604.87,105.00 609.05,105.00 613.23,105.00 617.41,105.00 621.58,105.00 625.76,105.00 629.94,105.00 634.12,105.00 638.30,105.00 642.47,105.00 646.65,105.00 650.83,105.00 655.01,105.00 659.19,105.00 663.36,105.00 667.54,105.00 671.72,105.00 675.90,105.00 680.08,105.00 684.25,105.00 688.43,105.00 692.61,105.00 696.79,105.00 700.97,105.00 705.14,105.00 709.32,105.00 713.50,105.00 717.68,105.00 721.86,105.00 726.03,105.00 730.21,105.00 734.39,105.00 738.57,105.00 742.75,105.00 746.92,105.00 751.10,105.00 755.28,105.00 759.46,105.00 763.64,105.00 767.81,105.00 771.99,105.00 776.17,105.00 780.35,105.00 784.53,105.00 788.70,105.00 792.88,105.00 797.06,105.00 801.24,105.00 805.42,105.00 809.59,105.00 813.77,105.00 817.95,105.00 822.13,105.00 826.31,105.00 830.48,105.00 834.66,105.00 838.84,105.00 843.02,105.00 847.19,105.00 851.37,105.00 855.55,105.00 859.73,105.00 863.91,105.00 868.08,105.00 872.26,105.00 876.44,105.00 880.62,333.00" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(467.00 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(542.20 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(625.76 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(709.32 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(792.88 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(876.44 105.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<g transform="translate(880.62 333.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="525" y="385" fill="#43596b" text-anchor="middle" font-size="17" font-weight="400">Time since the pause began (ms)</text>
+<polyline points="65.00,418.00 100.00,418.00" fill="none" stroke="#b4491c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(82.00 418.00)" fill="#b4491c" stroke="#fff" stroke-width="1.2"><circle r="4.7"/></g>
+<text x="111" y="424" fill="#162e43" text-anchor="start" font-size="17" font-weight="700">Default search</text>
+<polyline points="315.00,418.00 350.00,418.00" fill="none" stroke="#00796e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(332.00 418.00)" fill="#00796e" stroke="#fff" stroke-width="1.2"><path d="M0 -6 L6 0 0 6 -6 0Z"/></g>
+<text x="361" y="424" fill="#162e43" text-anchor="start" font-size="17" font-weight="700">Prefer one range per thread</text>
+<polyline points="656.00,418.00 691.00,418.00" fill="none" stroke="#325fc4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 5"/>
+<g transform="translate(673.00 418.00)" fill="#325fc4" stroke="#fff" stroke-width="1.2"><rect x="-4" y="-4" width="8" height="8"/></g>
+<text x="702" y="424" fill="#162e43" text-anchor="start" font-size="17" font-weight="700">Prefer a range on 63 of 64 tries</text>
+</g></svg>

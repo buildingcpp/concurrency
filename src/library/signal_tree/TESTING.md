@@ -32,3 +32,24 @@ ctest --test-dir build \
 
 Use separate ThreadSanitizer and AddressSanitizer/UndefinedBehaviorSanitizer
 builds, with benchmarks disabled.
+
+## Benchmarks
+
+The [benchmark driver](../../executable/signal_tree_benchmark/main.cpp) compares
+Signal Tree and queue implementations under two workloads. In each, a
+worker consumes an ID and publishes its successor. A throughput operation
+counts one completed pair.
+
+| Workload | Successor | Interpretation |
+|---|---|---|
+| [Static](../../executable/signal_tree_benchmark/throughput_benchmark.h) | Same ID | Reuse at the selected location, 65,536 active IDs |
+| [Service distance](../../executable/signal_tree_benchmark/service_distance_benchmark.h) | Other member of a shuffled pair | Selections between publication and service divided by active population |
+
+The service-distance benchmark tracks 32,768 IDs in 16,384 pairs.
+An ID counts toward coverage once it has a measured interval. A seeded ID
+selected only once has no sample because its initial publication has no
+timestamp. Full coverage alone cannot establish equal service across pairs.
+
+[Build options](../../../CONCURRENCY.md#benchmarks) ·
+[Recorded charts](../../../docs/signal_tree/index.html) ·
+[Scheduling locality study](../../../research/scheduling_locality/README.md)

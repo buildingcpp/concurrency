@@ -1,4 +1,7 @@
-<h2 class="sr-only">Interactive service distance explorer with envelope, selection CV, and coverage failure metrics.</h2>
+<h2>Service distance in two-ID cycles</h2>
+<p>At 1×, the number of selections between publication and service equals the
+  active population. Coverage counts IDs with a measured interval.
+  A seeded ID selected only once has no interval.</p>
 
 <div style="padding: 1rem 0;">
 
@@ -84,7 +87,7 @@
       const cov = row(a, state.threads)[6];
       const s = STYLE[a];
       return {
-        label: cov > 0 ? `${a}  ⚠ ${cov.toFixed(1)}% coverage failure` : a,
+        label: cov > 0 ? `${a}  ⚠ ${cov.toFixed(1)}% without a sample` : a,
         data: envelope(a, state.threads),
         borderColor: s.color, backgroundColor: s.color,
         borderDash: s.dash, borderWidth: 2.2,
