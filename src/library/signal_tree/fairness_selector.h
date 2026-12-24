@@ -60,12 +60,12 @@ namespace bcpp::concurrency
                 constexpr std::uint64_t bits_per_half = half_counters * lane_width;
                 constexpr std::uint64_t high_mask = ((std::uint64_t{1} << bits_per_half) - 1ull) << bits_per_half;
 
-                auto const left = counters & ~high_mask;
-                auto const right = counters >> bits_per_half;
-                auto const leftEmpty = (left == 0);
-                auto const rightEmpty = (right == 0);
-                auto const preferRight = ((hint & hint_bit) != 0);
-                auto const selectedRight = preferRight ? not rightEmpty : leftEmpty;
+                auto left = counters & ~high_mask;
+                auto right = counters >> bits_per_half;
+                auto leftEmpty = (left == 0);
+                auto rightEmpty = (right == 0);
+                auto preferRight = ((hint & hint_bit) != 0);
+                auto selectedRight = preferRight ? not rightEmpty : leftEmpty;
 
                 if (selectedRight)
                 {

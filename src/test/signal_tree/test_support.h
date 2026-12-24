@@ -23,29 +23,13 @@ namespace test_support
             bcpp::concurrency::signal_tree_traits<tree_size, wrapping>>;
 
 
-    template <typename Tree, typename Signal>
-    bool set_signal(Tree & tree, Signal signal) noexcept
-    {
-        auto const result = tree.set(signal);
-        return (result == Tree::set_result::set_in_empty_tree)
-                || (result == Tree::set_result::set_in_non_empty_tree);
-    }
-
-
-    template <typename Tree, typename Hint>
-    auto select_signal(Tree & tree, Hint & hint) noexcept
-    {
-        return tree.select(hint).signal;
-    }
-
-
     template <typename Selector, typename Signals, typename Hint>
     auto select_signal(Signals & signals, Hint & hint) noexcept
     {
         auto result = signals.template select<Selector>(hint);
 
-        if constexpr (requires { result.signal; })
-            return result.signal;
+        if constexpr (requires { result.signal_; })
+            return result.signal_;
         else
             return result;
     }
@@ -67,7 +51,7 @@ namespace test_support
 
 
     template <typename Function>
-    int run_suite(Function && function)
+    std::int32_t run_suite(Function && function)
     {
         try
         {

@@ -240,7 +240,7 @@ inline bool bcpp::concurrency::detail::blocking_state<
         if (state_->nonEmptyTreeCount_.load(std::memory_order_acquire) > 0)
             return true;
 
-        auto const sequence = state_->wakeSequence_.load(std::memory_order_acquire);
+        auto sequence = state_->wakeSequence_.load(std::memory_order_acquire);
 
         if (state_->stopped_.load(std::memory_order_acquire) != 0)
             return false;
@@ -248,17 +248,17 @@ inline bool bcpp::concurrency::detail::blocking_state<
         if (state_->nonEmptyTreeCount_.load(std::memory_order_acquire) > 0)
             return true;
 
-        auto const now = Clock::now();
+        auto now = Clock::now();
         if (now >= deadline)
             return false;
 
-        auto const remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - now);
-        auto const seconds = std::chrono::duration_cast<std::chrono::seconds>(remaining);
-        auto const nanoseconds = remaining - seconds;
+        auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - now);
+        auto seconds = std::chrono::duration_cast<std::chrono::seconds>(remaining);
+        auto nanoseconds = remaining - seconds;
         ::timespec timeout
         {
             static_cast<::time_t>(seconds.count()),
-            static_cast<long>(nanoseconds.count())
+            static_cast<decltype(::timespec::tv_nsec)>(nanoseconds.count())
         };
 
         wait(state_->wakeSequence_, sequence, &timeout);

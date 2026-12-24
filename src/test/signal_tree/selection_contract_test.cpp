@@ -114,10 +114,10 @@ namespace
     ) -> std::vector<std::uint64_t>
     {
         constexpr auto treeCapacity = test_support::signal_tree<tree_depth>::capacity;
-        auto const capacity = treeCapacity * shardCount;
-        auto const localProbes = representative_tree_probes<tree_depth>();
+        auto capacity = treeCapacity * shardCount;
+        auto localProbes = representative_tree_probes<tree_depth>();
         std::vector<std::uint64_t> probes;
-        auto const selectedShards = std::array<std::size_t, 3>{0, shardCount / 2, shardCount - 1};
+        auto selectedShards = std::array<std::size_t, 3>{0, shardCount / 2, shardCount - 1};
 
         for (auto shard : selectedShards)
             for (auto localProbe : localProbes)
@@ -216,15 +216,15 @@ namespace
         bcpp::concurrency::signal_id initialHint
     )
     {
-        auto const failureContext = context(ready, initialHint);
+        auto failureContext = context(ready, initialHint);
         auto hint = initialHint;
 
         while (not ready.empty())
         {
-            auto const selected = test_support::select_signal<Selector>(signals, hint);
+            auto selected = test_support::select_signal<Selector>(signals, hint);
             test_support::require(selected.valid(), failureContext);
 
-            auto const found = std::ranges::find(ready, value(selected));
+            auto found = std::ranges::find(ready, value(selected));
             test_support::require(found != ready.end(), failureContext);
             ready.erase(found);
         }
@@ -238,9 +238,9 @@ namespace
     void tree_selection_contract()
     {
         constexpr auto capacity = test_support::signal_tree<tree_depth>::capacity;
-        auto const probes = tree_probes<tree_depth>();
-        auto const sets = make_ready_sets(probes);
-        auto const hints = make_hints(probes, capacity);
+        auto probes = tree_probes<tree_depth>();
+        auto sets = make_ready_sets(probes);
+        auto hints = make_hints(probes, capacity);
 
         for (auto const & ready : sets)
             for (auto initialHint : hints)
@@ -248,7 +248,7 @@ namespace
                 test_support::signal_tree<tree_depth> tree;
 
                 for (auto signal : ready)
-                    test_support::require(test_support::set_signal(tree, bcpp::concurrency::signal_id{signal}),
+                    test_support::require(tree.set(bcpp::concurrency::signal_id{signal}).setSuccessful_,
                             "tree setup must raise every signal");
 
                 require_selection_contract<Selector>(tree, ready, initialHint);
@@ -264,10 +264,10 @@ namespace
 
         for (auto shardCount : std::array<std::size_t, 3>{1, 3, 9})
         {
-            auto const capacity = treeCapacity * shardCount;
-            auto const probes = set_probes<tree_depth>(shardCount);
-            auto const sets = make_ready_sets(probes);
-            auto const hints = make_hints(probes, capacity);
+            auto capacity = treeCapacity * shardCount;
+            auto probes = set_probes<tree_depth>(shardCount);
+            auto sets = make_ready_sets(probes);
+            auto hints = make_hints(probes, capacity);
 
             for (auto const & ready : sets)
                 for (auto initialHint : hints)

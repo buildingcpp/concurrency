@@ -73,8 +73,8 @@ namespace adversarial_throughput_benchmark
             for (auto logical = 0ull; logical < ScheduledSignalCount; ++logical)
             {
                 auto hint = bcpp::concurrency::signal_id{0};
-                auto const physical = placementTree.template select<
-                        bcpp::concurrency::densest_child_selector>(hint).signal;
+                auto physical = placementTree.template select<
+                        bcpp::concurrency::densest_child_selector>(hint).signal_;
                 physicalSignalForLogical_[logical] = static_cast<signal_index>(physical);
             }
         }

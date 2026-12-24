@@ -102,24 +102,28 @@ namespace bcpp::concurrency
 
         using traits = T;
 
-        enum class occupancy
+        enum class set_transition : std::uint8_t
         {
-            empty,
-            non_empty
+            none,
+            transitioned_from_empty
         };
 
-        enum class set_result : std::uint8_t
+        enum class select_transition : std::uint8_t
         {
-            already_set_in_non_empty_tree = 0b00,
-            set_in_non_empty_tree         = 0b01,
-            already_set_in_empty_tree     = 0b10,
-            set_in_empty_tree             = 0b11
+            none,
+            transitioned_to_empty
+        };
+
+        struct set_result
+        {
+            bool           setSuccessful_ = false;
+            set_transition transition_ = set_transition::none;
         };
 
         struct select_result
         {
-            signal_id signal;
-            occupancy resulting_occupancy;
+            signal_id         signal_;
+            select_transition transition_ = select_transition::none;
         };
 
         static auto constexpr tree_size = traits::tree_size;
@@ -134,6 +138,13 @@ namespace bcpp::concurrency
 
     private:
 
+        struct selection
+        {
+            signal_id         signal_;
+            signal_id         nextHintCandidate_;
+            select_transition transition_ = select_transition::none;
+        };
+
         using layout = detail::signal_tree_layout<tree_size>;
 
         template <std::size_t current_level>
@@ -144,11 +155,11 @@ namespace bcpp::concurrency
 
         template <std::size_t current_level, typename Selector>
         requires node_traits<current_level>::is_leaf
-        signal_id select(signal_id, signal_id &, occupancy &, Selector &) noexcept;
+        selection select(signal_id, Selector &) noexcept;
 
         template <std::size_t current_level, typename Selector>
         requires (not node_traits<current_level>::is_leaf)
-        signal_id select(signal_id, signal_id &, occupancy &, Selector &) noexcept;
+        selection select(signal_id, Selector &) noexcept;
 
         std::array<aligned_node, layout::node_count> node_;
 
@@ -172,14 +183,12 @@ template <bcpp::concurrency::selector_concept Selector>
         hint = signal_id{0};
 
     Selector selector{std::integral_constant<std::size_t, capacity>{}};
-    signal_id nextHintCandidate;
-    auto resultingOccupancy = occupancy::non_empty;
-    auto selected = select<tree_size>(hint, nextHintCandidate, resultingOccupancy, selector);
+    auto [selected, nextHintCandidate, transition] = select<tree_size>(hint, selector);
 
     if ((not selected.valid()))
     {
         hint = {};
-        return {{}, occupancy::non_empty};
+        return {};
     }
     auto b = selector.mask_ & (~selector.mask_ + 1ull);
     auto selectedValue = static_cast<signal_id::value_type>(selected);
@@ -187,7 +196,7 @@ template <bcpp::concurrency::selector_concept Selector>
     auto fallback = (b != 0) ? signal_id{(selectedValue | b) & ~(b - 1ull)} : signal_id{};
     auto useCandidate = (selectedValue < nextHintCandidateValue) & (nextHintCandidateValue < capacity);
     hint = useCandidate ? nextHintCandidate : fallback;
-    return {selected, resultingOccupancy};
+    return {selected, transition};
 }
 
 
@@ -244,20 +253,13 @@ inline auto bcpp::concurrency::signal_tree<T>::set
         auto & leaf = node<0>(signal);
         auto signalBit = 1ull << (static_cast<signal_id::value_type>(signal) % node_traits_type::lanes_per_node);
         auto prior = leaf.value_.fetch_or(signalBit, std::memory_order_release);
-        auto setSuccessful = (prior & signalBit) == 0;
+        if ((prior & signalBit) != 0)
+            return {};
 
         if constexpr (is_root)
-        {
-            if (setSuccessful)
-                return (prior == 0) ? set_result::set_in_empty_tree : set_result::set_in_non_empty_tree;
-            return (prior == 0) ? set_result::already_set_in_empty_tree : set_result::already_set_in_non_empty_tree;
-        }
+            return {true, (prior == 0) ? set_transition::transitioned_from_empty : set_transition::none};
         else
-        {
-            if (setSuccessful)
-                return set<1>(signal);
-            return set_result::already_set_in_non_empty_tree;
-        }
+            return set<1>(signal);
     }
     else
     {
@@ -269,7 +271,7 @@ inline auto bcpp::concurrency::signal_tree<T>::set
         auto prior = branch.value_.fetch_add(addend, std::memory_order_release);
 
         if constexpr (is_root)
-            return (prior == 0) ? set_result::set_in_empty_tree : set_result::set_in_non_empty_tree;
+            return {true, (prior == 0) ? set_transition::transitioned_from_empty : set_transition::none};
         else
             return set<current_level + 1>(signal);
     }
@@ -280,13 +282,11 @@ inline auto bcpp::concurrency::signal_tree<T>::set
 template <bcpp::concurrency::signal_tree_traits_concept T>
 template <std::size_t current_level, typename Selector>
     requires bcpp::concurrency::node_traits<current_level>::is_leaf
-inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
+inline auto bcpp::concurrency::signal_tree<T>::select
 (
     signal_id hint,
-    signal_id & nextHintCandidate,
-    occupancy & resultingOccupancy,
     Selector &
-) noexcept
+) noexcept -> selection
 {
     static auto constexpr is_root = (current_level == tree_size);
 
@@ -314,19 +314,18 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
 
             auto nextMask = (lane + 1ull < node_traits_type::lanes_per_node) ? ~0ull << (lane + 1ull) : 0ull;
             auto next = candidate & nextMask;
-            nextHintCandidate = (next != 0) ? signal_id{nodeBase + static_cast<std::uint64_t>(std::countr_zero(next))} : signal_id{};
+            auto nextHintCandidate = (next != 0) ? signal_id{nodeBase + static_cast<std::uint64_t>(std::countr_zero(next))} : signal_id{};
 
+            auto transition = select_transition::none;
             if constexpr (is_root)
-                resultingOccupancy = (candidate == 0) ? occupancy::empty : occupancy::non_empty;
-
-            return selected;
+                transition = (candidate == 0) ? select_transition::transitioned_to_empty : select_transition::none;
+            return {selected, nextHintCandidate, transition};
         }
         observed = candidate & forwardMask;
     }
 
     if constexpr ((is_root) && (traits::wrapping == signal_tree_wrap_policy::no_wrap))
     {
-        nextHintCandidate = {};
         return {};
     }
     else
@@ -345,17 +344,16 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
                 auto selected = signal_id{(hintValue & ~node_traits_type::level_mask) | (lane << node_traits_type::hint_offset)};
                 auto nextMask = (lane + 1ull < node_traits_type::lanes_per_node) ? ~0ull << (lane + 1ull) : 0ull;
                 auto next = candidate & nextMask;
-                nextHintCandidate = (next != 0) ? signal_id{nodeBase + static_cast<std::uint64_t>(std::countr_zero(next))} : signal_id{};
+                auto nextHintCandidate = (next != 0) ? signal_id{nodeBase + static_cast<std::uint64_t>(std::countr_zero(next))} : signal_id{};
 
+                auto transition = select_transition::none;
                 if constexpr (is_root)
-                    resultingOccupancy = (candidate == 0) ? occupancy::empty : occupancy::non_empty;
-
-                return selected;
+                    transition = (candidate == 0) ? select_transition::transitioned_to_empty : select_transition::none;
+                return {selected, nextHintCandidate, transition};
             }
             observed = candidate;
         }
 
-        nextHintCandidate = {};
         return {};
     }
 }
@@ -365,13 +363,11 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
 template <bcpp::concurrency::signal_tree_traits_concept T>
 template <std::size_t current_level, typename Selector>
     requires (not bcpp::concurrency::node_traits<current_level>::is_leaf)
-inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
+inline auto bcpp::concurrency::signal_tree<T>::select
 (
     signal_id hint,
-    signal_id & nextHintCandidate,
-    occupancy & resultingOccupancy,
     Selector & selector
-) noexcept
+) noexcept -> selection
 {
     using node_traits_type = node_traits<current_level>;
     auto & branch = node<current_level>(hint);
@@ -396,14 +392,12 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_tree<T>::select
             if ((selected != localHint))
                 hint = signal_id{(hintValue & ~node_traits_type::level_mask) | (selected << node_traits_type::hint_offset)};
 
+            auto result = select<current_level - 1>(hint, selector);
             if constexpr (is_root)
-                resultingOccupancy = ((candidate - laneAddend) == 0)
-                        ? occupancy::empty : occupancy::non_empty;
-
-            return select<current_level - 1>(hint, nextHintCandidate, resultingOccupancy, selector);
+                result.transition_ = (candidate == laneAddend) ? select_transition::transitioned_to_empty : select_transition::none;
+            return result;
         }
     }
 
-    nextHintCandidate = {};
     return {};
 }

@@ -74,8 +74,8 @@ namespace
     {
         constexpr auto treeCapacity = test_support::signal_tree<N>::capacity;
         bcpp::concurrency::signal_set<N> signals{treeCapacity / 2};
-        auto const low = bcpp::concurrency::signal_id{0};
-        auto const high = bcpp::concurrency::signal_id{treeCapacity - 1};
+        auto low = bcpp::concurrency::signal_id{0};
+        auto high = bcpp::concurrency::signal_id{treeCapacity - 1};
 
         test_support::require(not signals.set(bcpp::concurrency::signal_id::invalid()), "invalid signal id must be rejected");
         test_support::require(not signals.set(bcpp::concurrency::signal_id{signals.max() + 1}),
@@ -107,14 +107,14 @@ namespace
             test_support::require(signals.set(bcpp::concurrency::signal_id{index}),
                     "every signal in every physical tree must be publishable");
 
-        std::vector<unsigned char> seen(physicalCapacity, 0);
+        std::vector<std::uint8_t> seen(physicalCapacity, 0);
         auto hint = bcpp::concurrency::signal_id{treeCapacity};
 
         for (std::size_t selectedCount = 0; selectedCount < physicalCapacity; ++selectedCount)
         {
-            auto const selected = signals.select(hint);
+            auto selected = signals.select(hint);
             test_support::require(selected.valid(), "sharded set must yield every published signal");
-            auto const selectedValue = value(selected);
+            auto selectedValue = value(selected);
             test_support::require(selectedValue < physicalCapacity, "sharded selection must remain in capacity");
             test_support::require(seen[selectedValue]++ == 0, "sharded signal must not be selected twice");
         }
@@ -131,8 +131,8 @@ namespace
     {
         constexpr auto treeCapacity = test_support::signal_tree<N>::capacity;
         bcpp::concurrency::signal_set<N> signals{treeCapacity * 3};
-        auto const middleTreeSignal = bcpp::concurrency::signal_id{treeCapacity + 3};
-        auto const finalTreeSignal = bcpp::concurrency::signal_id{(treeCapacity * 2) + 4};
+        auto middleTreeSignal = bcpp::concurrency::signal_id{treeCapacity + 3};
+        auto finalTreeSignal = bcpp::concurrency::signal_id{(treeCapacity * 2) + 4};
         auto hint = bcpp::concurrency::signal_id{treeCapacity};
 
         test_support::require(signals.set(middleTreeSignal), "middle-tree signal must be publishable");
@@ -154,8 +154,8 @@ namespace
         std::array<tree_type, 2> trees;
         signal_set_type first{std::span<tree_type>{trees}};
         signal_set_type second{std::span<tree_type>{trees}};
-        auto const firstSignal = bcpp::concurrency::signal_id{3};
-        auto const secondSignal = bcpp::concurrency::signal_id{treeCapacity + 5};
+        auto firstSignal = bcpp::concurrency::signal_id{3};
+        auto secondSignal = bcpp::concurrency::signal_id{treeCapacity + 5};
         auto hint = bcpp::concurrency::signal_id{0};
 
         test_support::require(first.max() == (treeCapacity * trees.size()) - 1,
@@ -194,8 +194,8 @@ namespace
         {
             test_support::require(signals.select(hint) == bcpp::concurrency::signal_id{*selected}, caseName);
 
-            auto const next = selected + 1;
-            auto const sameTree = (next != expected.end()) && ((*selected / treeCapacity) == (*next / treeCapacity));
+            auto next = selected + 1;
+            auto sameTree = (next != expected.end()) && ((*selected / treeCapacity) == (*next / treeCapacity));
             if ((sameTree) && (*selected < *next))
                 test_support::require(hint == bcpp::concurrency::signal_id{*next}, caseName);
         }

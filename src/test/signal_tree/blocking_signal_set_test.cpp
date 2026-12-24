@@ -57,7 +57,7 @@ namespace
     {
         blocking_signal_set<0> signals{64};
         auto hint = bcpp::concurrency::signal_id{0};
-        auto const ready = bcpp::concurrency::signal_id{7};
+        auto ready = bcpp::concurrency::signal_id{7};
 
         test_support::require(signals.set(ready), "ready signal must be publishable");
         test_support::require(signals.select(hint, 1s) == ready,
@@ -240,7 +240,7 @@ namespace
     void timed_select_expires_during_reservation(auto & signals)
     {
         using selector = pause_after_root_reservation;
-        auto const ready = bcpp::concurrency::signal_id{7};
+        auto ready = bcpp::concurrency::signal_id{7};
         test_support::require(signals.set(ready), "the only signal must be publishable");
 
         bcpp::concurrency::signal_id claimed;
@@ -252,10 +252,10 @@ namespace
 
         test_support::require(selector::reserved.try_acquire_for(2s), "first selector must reserve the root");
         auto hint = bcpp::concurrency::signal_id{0};
-        auto const started = std::chrono::steady_clock::now();
-        auto const selected = signals.select(hint, 5ms);
-        auto const elapsed = std::chrono::steady_clock::now() - started;
-        auto const stillReserved = signals.non_empty_tree_count() == 1;
+        auto started = std::chrono::steady_clock::now();
+        auto selected = signals.select(hint, 5ms);
+        auto elapsed = std::chrono::steady_clock::now() - started;
+        auto stillReserved = signals.non_empty_tree_count() == 1;
         selector::resume.release();
         owner.join();
 
@@ -273,7 +273,7 @@ namespace
         blocking_signal_set<0> signals{64};
         std::latch ready{waiterCount};
         std::latch start{1};
-        std::atomic<int> selectedCount{0};
+        std::atomic<std::uint32_t> selectedCount{0};
         std::atomic<std::uint64_t> selectedMask{0};
         std::vector<std::jthread> waiters;
 

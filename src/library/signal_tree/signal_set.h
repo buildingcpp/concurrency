@@ -147,12 +147,10 @@ inline bool bcpp::concurrency::signal_set<tree_depth, mode, sharing>::set
     auto result = signalTrees_[treeId].set(localSignal);
 
     if constexpr (blocking)
-    {
-        if ((result == tree_type::set_result::set_in_empty_tree))
+        if (result.transition_ == tree_type::set_transition::transitioned_from_empty)
             blockingState_.increment();
-    }
 
-    return (result == tree_type::set_result::set_in_empty_tree) || (result == tree_type::set_result::set_in_non_empty_tree);
+    return result.setSuccessful_;
 }
 
 
@@ -178,12 +176,12 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     for (auto scanned = 0ull; scanned < scanCount; ++scanned)
     {
         auto offset = treeId * tree_capacity;
-        auto [selected, resultingOccupancy] = signalTrees_[treeId].template select<Selector>(localHint);
+        auto [selected, transition] = signalTrees_[treeId].template select<Selector>(localHint);
 
         if ((selected.valid()))
         {
             if constexpr (blocking)
-                if ((resultingOccupancy == tree_type::occupancy::empty))
+                if (transition == tree_type::select_transition::transitioned_to_empty)
                     blockingState_.decrement();
 
             if ((localHint.valid()))

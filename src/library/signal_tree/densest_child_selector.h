@@ -46,8 +46,8 @@ namespace bcpp::concurrency
                 constexpr std::uint64_t high_mask = ((std::uint64_t{1} << bits_per_half) - 1ull) << bits_per_half;
                 constexpr std::uint64_t lane_mask = (std::uint64_t{1} << lane_width) - 1ull;
 
-                auto const left = counters & ~high_mask;
-                auto const right = counters >> bits_per_half;
+                auto left = counters & ~high_mask;
+                auto right = counters >> bits_per_half;
 
                 std::uint64_t leftSum = 0;
                 std::uint64_t rightSum = 0;

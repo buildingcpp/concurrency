@@ -28,7 +28,7 @@ namespace bcpp::concurrency
     {
         using child_node = node_traits<Level - 1>;
 
-        static constexpr std::size_t width = std::bit_ceil(static_cast<unsigned>(std::bit_width(child_node::node_capacity)));
+        static constexpr std::size_t width = std::bit_ceil(static_cast<std::uint32_t>(std::bit_width(child_node::node_capacity)));
         static constexpr std::size_t capacity = (1ull << width) - 1ull;
     };
 

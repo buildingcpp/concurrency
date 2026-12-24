@@ -9,6 +9,7 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 
@@ -39,10 +40,10 @@ namespace
 
         auto * storage = std::construct_at(static_cast<shared_storage *>(mapping));
         int readyPipe[2];
-        auto const pipeResult = ::pipe(readyPipe);
+        auto pipeResult = ::pipe(readyPipe);
         test_support::require((pipeResult == 0), "process readiness pipe must open");
 
-        auto const child = ::fork();
+        auto child = ::fork();
         test_support::require((child >= 0), "test process must fork");
 
         if ((child == 0))
@@ -54,19 +55,19 @@ namespace
                 std::span<tree_type>{storage->trees_},
                 storage->blockingState_
             };
-            char const ready = 1;
+            std::uint8_t ready = 1;
             static_cast<void>(::write(readyPipe[1], &ready, sizeof(ready)));
 
             auto hint = bcpp::concurrency::signal_id{0};
-            auto const selected = signals.select(hint, 5s);
-            auto const expected = bcpp::concurrency::signal_id{tree_type::capacity + 7};
+            auto selected = signals.select(hint, 5s);
+            auto expected = bcpp::concurrency::signal_id{tree_type::capacity + 7};
             ::_exit((selected == expected) ? 0 : 1);
         }
 
         static_cast<void>(::close(readyPipe[1]));
 
-        char ready = 0;
-        auto const bytesRead = ::read(readyPipe[0], &ready, sizeof(ready));
+        std::uint8_t ready = 0;
+        auto bytesRead = ::read(readyPipe[0], &ready, sizeof(ready));
         static_cast<void>(::close(readyPipe[0]));
 
         signal_set_type signals
@@ -75,15 +76,15 @@ namespace
             storage->blockingState_
         };
 
-        auto const signal = bcpp::concurrency::signal_id{tree_type::capacity + 7};
-        auto const wasSet = ((bytesRead == sizeof(ready)) && (ready == 1))
+        auto signal = bcpp::concurrency::signal_id{tree_type::capacity + 7};
+        auto wasSet = ((bytesRead == sizeof(ready)) && (ready == 1))
                 ? signals.set(signal)
                 : false;
         int childStatus = 0;
-        auto const waitedFor = ::waitpid(child, &childStatus, 0);
+        auto waitedFor = ::waitpid(child, &childStatus, 0);
 
         std::destroy_at(storage);
-        auto const unmapResult = ::munmap(mapping, sizeof(shared_storage));
+        auto unmapResult = ::munmap(mapping, sizeof(shared_storage));
 
         test_support::require((bytesRead == sizeof(ready)), "child process must report readiness");
         test_support::require((ready == 1), "child process readiness must be valid");
