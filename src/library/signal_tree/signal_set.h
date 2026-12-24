@@ -37,9 +37,9 @@ namespace bcpp::concurrency
         using tree_type = signal_tree<tree_traits>;
         using shared_state_type = detail::process_shared_blocking_state;
 
-        signal_set(std::size_t capacity) requires (sharing == process_sharing::process_private);
+        constexpr signal_set(std::size_t capacity) requires (sharing == process_sharing::process_private);
 
-        explicit signal_set(std::span<tree_type>) noexcept
+        constexpr explicit signal_set(std::span<tree_type>) noexcept
             requires ((not blocking) || (sharing == process_sharing::process_private));
 
         signal_set(std::span<tree_type>, shared_state_type &) noexcept
@@ -61,7 +61,7 @@ namespace bcpp::concurrency
         void stop() noexcept requires (blocking);
 
         std::uint64_t non_empty_tree_count() const noexcept requires (blocking);
-        std::uint64_t max() const noexcept {return (capacity_ - 1ull);}
+        constexpr std::uint64_t max() const noexcept {return (capacity_ - 1ull);}
 
     private:
 
@@ -90,7 +90,7 @@ namespace bcpp::concurrency
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
+constexpr bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 (
     std::size_t capacity
 ) requires (sharing == process_sharing::process_private) :
@@ -103,7 +103,7 @@ inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
+constexpr bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 (
     std::span<tree_type> signalTrees
 ) noexcept requires ((not blocking) || (sharing == process_sharing::process_private)) :
@@ -130,6 +130,9 @@ inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 {
     assert((not signalTrees_.empty()));
 }
+
+
+#include "./validation/signal_set.h"
 
 
 //==============================================================================

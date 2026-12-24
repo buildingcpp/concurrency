@@ -60,6 +60,9 @@ namespace bcpp::concurrency
 } // namespace bcpp::concurrency
 
 
+#include "./validation/signal_id.h"
+
+
 //==============================================================================
 template <>
 struct std::hash<bcpp::concurrency::signal_id>

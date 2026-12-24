@@ -112,6 +112,9 @@ namespace bcpp::concurrency
 } // namespace bcpp::concurrency
 
 
+#include "./validation/work_contract.h"
+
+
 //=============================================================================
 inline bcpp::concurrency::work_contract::work_contract
 (

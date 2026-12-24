@@ -7,7 +7,6 @@
 #include <array>
 #include <barrier>
 #include <chrono>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <latch>
@@ -22,26 +21,6 @@ namespace
     using namespace std::chrono_literals;
     template <std::size_t tree_depth>
     using blocking_signal_set = bcpp::concurrency::signal_set<tree_depth, bcpp::synchronization_mode::blocking>;
-
-    template <typename T>
-    concept has_timed_select = requires (T & signals, bcpp::concurrency::signal_id & hint)
-    {
-        signals.select(hint, std::chrono::milliseconds{1});
-    };
-
-    template <typename T>
-    concept has_simple_signal_api = requires (T & signals, bcpp::concurrency::signal_id signal, bcpp::concurrency::signal_id & hint)
-    {
-        { signals.set(signal) } -> std::same_as<bool>;
-        { signals.select(hint) } -> std::same_as<bcpp::concurrency::signal_id>;
-    };
-
-    static_assert(has_timed_select<blocking_signal_set<0>>);
-    static_assert(not has_timed_select<bcpp::concurrency::signal_set<0>>);
-    static_assert(not has_timed_select<test_support::signal_tree<0>>);
-    static_assert(has_simple_signal_api<bcpp::concurrency::signal_set<0>>);
-    static_assert(has_simple_signal_api<blocking_signal_set<0>>);
-
 
     void ordinary_select_remains_immediate()
     {

@@ -1,4 +1,4 @@
-#include "./work_contract_this.h"
+#include <library/work_contract.h>
 
 
 namespace bcpp::concurrency

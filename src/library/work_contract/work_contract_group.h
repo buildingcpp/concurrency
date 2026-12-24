@@ -242,6 +242,9 @@ namespace bcpp::concurrency
 } // namespace bcpp::concurrency
 
 
+#include "./validation/work_contract_group.h"
+
+
 //=============================================================================
 template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
 inline bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::work_contract_group

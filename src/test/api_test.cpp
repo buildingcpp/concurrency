@@ -2,13 +2,8 @@
 
 #include <library/work_contract/work_contract_group.h>
 
-#include <include/underlying.h>
-
 #include <cstdint>
-#include <concepts>
-#include <memory>
 #include <stdexcept>
-#include <type_traits>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -29,81 +24,18 @@ namespace
         void operator () () const {}
     };
 
-    struct move_only_callable
-    {
-        move_only_callable() : state_(std::make_unique<int>()) {}
-        move_only_callable(move_only_callable &&) noexcept = default;
-        move_only_callable & operator = (move_only_callable &&) noexcept = default;
-        move_only_callable(move_only_callable const &) = delete;
-        move_only_callable & operator = (move_only_callable const &) = delete;
-
-        void operator () () {++*state_;}
-
-        std::unique_ptr<int> state_;
-    };
-
-    template <typename Group, typename WorkFunction>
-    concept can_create_contract = requires (Group & group, WorkFunction && workFunction)
-    {
-        {group.create_contract(std::forward<WorkFunction>(workFunction))}
-            -> std::same_as<bcpp::concurrency::work_contract>;
-    };
-
-    template <typename Group>
-    concept can_try_execute = requires (Group & group, bcpp::concurrency::signal_id & hint)
-    {
-        {group.try_execute_next_contract()} -> std::same_as<bool>;
-        {group.try_execute_next_contract(hint)} -> std::same_as<bool>;
-    };
-
-    static_assert(std::is_default_constructible_v<bcpp::concurrency::work_contract>);
-    static_assert(not std::is_copy_constructible_v<bcpp::concurrency::work_contract>);
-    static_assert(not std::is_copy_assignable_v<bcpp::concurrency::work_contract>);
-    static_assert(std::is_nothrow_move_constructible_v<bcpp::concurrency::work_contract>);
-    static_assert(std::is_nothrow_move_assignable_v<bcpp::concurrency::work_contract>);
-    static_assert(std::is_nothrow_destructible_v<bcpp::concurrency::work_contract>);
-
-    static_assert(not std::is_copy_constructible_v<bcpp::concurrency::work_contract_group<>>);
-    static_assert(not std::is_move_constructible_v<bcpp::concurrency::work_contract_group<>>);
-
-    static_assert(std::invocable<move_only_callable &>);
-    static_assert(not std::copy_constructible<move_only_callable>);
-    static_assert(not can_create_contract<bcpp::concurrency::work_contract_group<>, move_only_callable>);
-    static_assert(can_create_contract<bcpp::concurrency::work_contract_group<>, throwing_callable>);
-    static_assert(not can_try_execute<bcpp::concurrency::work_contract_group<>>);
-    static_assert(can_try_execute<bcpp::concurrency::blocking_work_contract_group<>>);
-
-    static_assert(bcpp::concurrency::work_contract_group<>::default_capacity == 512);
-    static_assert(bcpp::concurrency::work_contract_group<64>::signals_per_subtree_v == 64);
-    static_assert(not bcpp::concurrency::work_contract_group<>::blocking);
-    static_assert(bcpp::concurrency::blocking_work_contract_group<>::blocking);
-    static_assert(std::is_same_v<
-            bcpp::concurrency::blocking_work_contract_group<64>,
-            bcpp::concurrency::work_contract_group<64, bcpp::synchronization_mode::blocking>>);
-
-    using deduced_group = decltype(bcpp::concurrency::work_contract_group(
-            bcpp::concurrency::work_contract_group_configuration{.capacity_ = 64}));
-    static_assert(std::is_same_v<deduced_group, bcpp::concurrency::work_contract_group<>>);
 }
 
 
 //=============================================================================
-void test_ids(wc_test::suite & suite)
+void test_id_hash(wc_test::suite & suite)
 {
-    bcpp::concurrency::work_contract_id invalid;
-    bcpp::concurrency::work_contract_id zero{0};
-    bcpp::concurrency::work_contract_id seven{7};
-    bcpp::concurrency::work_contract_id fromSignal{bcpp::concurrency::signal_id{7}};
-
-    suite.check(not invalid.valid(), "a default id is invalid");
-    suite.check(invalid == bcpp::concurrency::work_contract_id::invalid(), "invalid() returns the sentinel id");
-    suite.check(zero.valid(), "id zero is valid");
-    suite.check(static_cast<std::uint64_t>(seven) == 7, "an id exposes its numeric value explicitly");
-    suite.check(fromSignal == seven, "signal_id conversion preserves the value");
-    suite.check(seven.to_signal_id() == bcpp::concurrency::signal_id{7}, "to_signal_id preserves the value");
-    suite.check(zero < seven, "ids are ordered");
-
-    std::unordered_set<bcpp::concurrency::work_contract_id> ids{zero, seven, fromSignal};
+    using bcpp::concurrency::signal_id;
+    using bcpp::concurrency::work_contract_id;
+    std::unordered_set<work_contract_id> ids
+    {
+        work_contract_id{0}, work_contract_id{7}, work_contract_id{signal_id{7}}
+    };
     suite.check(ids.size() == 2, "std::hash is consistent with id equality");
 }
 
@@ -228,7 +160,7 @@ void test_initial_state_and_empty_execution(wc_test::suite & suite)
 int main()
 {
     wc_test::suite suite{"public API and capacity"};
-    test_ids(suite);
+    test_id_hash(suite);
     test_default_handle(suite);
     test_capacity(suite);
     test_creation_and_exhaustion(suite);

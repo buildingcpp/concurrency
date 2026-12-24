@@ -3,13 +3,11 @@
 #include <library/signal_tree.h>
 
 #include <array>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <span>
 #include <string_view>
-#include <type_traits>
 #include <vector>
 
 
@@ -19,53 +17,6 @@ namespace
     constexpr auto value(bcpp::concurrency::signal_id signal) noexcept
     {
         return static_cast<bcpp::concurrency::signal_id::value_type>(signal);
-    }
-
-
-    static_assert(std::same_as<decltype(bcpp::concurrency::signal_set{std::size_t{1}}), bcpp::concurrency::signal_set<1>>);
-    static_assert(bcpp::concurrency::signal_set<0>::required_tree_count(0) == 1);
-    static_assert(bcpp::concurrency::signal_set<0>::required_tree_count(1) == 1);
-    static_assert(bcpp::concurrency::signal_set<0>::required_tree_count(
-            test_support::signal_tree<0>::capacity + 1) == 2);
-
-    using external_signal_set = bcpp::concurrency::signal_set<0>;
-    using external_tree_span = std::span<typename external_signal_set::tree_type>;
-    using blocking_signal_set = bcpp::concurrency::signal_set<0, bcpp::synchronization_mode::blocking>;
-    using shared_nonblocking_signal_set = bcpp::concurrency::shared_signal_set<0>;
-    using shared_blocking_signal_set = bcpp::concurrency::shared_signal_set<
-            0, bcpp::synchronization_mode::blocking>;
-    static_assert(std::constructible_from<external_signal_set, external_tree_span>);
-    static_assert(std::constructible_from<blocking_signal_set, external_tree_span>);
-    static_assert(std::constructible_from<shared_nonblocking_signal_set, external_tree_span>);
-    static_assert(not std::constructible_from<shared_blocking_signal_set, external_tree_span>);
-    static_assert(std::constructible_from<shared_blocking_signal_set, external_tree_span,
-            typename shared_blocking_signal_set::shared_state_type &>);
-    static_assert(std::same_as<shared_nonblocking_signal_set,
-            bcpp::concurrency::signal_set<0, bcpp::synchronization_mode::non_blocking,
-                    bcpp::concurrency::process_sharing::process_shared>>);
-
-
-    template <std::size_t N>
-    void capacity_rounding()
-    {
-        constexpr auto treeCapacity = test_support::signal_tree<N>::capacity;
-
-        bcpp::concurrency::signal_set<N> zeroRequested{0};
-        bcpp::concurrency::signal_set<N> oneRequested{1};
-        bcpp::concurrency::signal_set<N> exactTree{treeCapacity};
-        bcpp::concurrency::signal_set<N> justOverTree{treeCapacity + 1};
-        bcpp::concurrency::signal_set<N> partialThirdTree{(treeCapacity * 2) + 7};
-
-        test_support::require(zeroRequested.max() == treeCapacity - 1,
-                "zero requested capacity must still allocate one physical tree");
-        test_support::require(oneRequested.max() == treeCapacity - 1,
-                "requested capacity must round to one physical tree");
-        test_support::require(exactTree.max() == treeCapacity - 1,
-                "exact physical-tree capacity must not over-allocate");
-        test_support::require(justOverTree.max() == (treeCapacity * 2) - 1,
-                "capacity crossing a shard boundary must allocate another tree");
-        test_support::require(partialThirdTree.max() == (treeCapacity * 3) - 1,
-                "capacity must round to the complete final physical tree");
     }
 
 
@@ -158,8 +109,6 @@ namespace
         auto secondSignal = bcpp::concurrency::signal_id{treeCapacity + 5};
         auto hint = bcpp::concurrency::signal_id{0};
 
-        test_support::require(first.max() == (treeCapacity * trees.size()) - 1,
-                "external storage must determine the complete physical capacity");
         test_support::require(first.set(secondSignal),
                 "one view must publish into externally supplied trees");
         test_support::require(second.select(hint) == secondSignal,
@@ -280,9 +229,6 @@ int main()
 {
     return test_support::run_suite([]
     {
-        test_support::run("signal_set<0> capacity rounding", capacity_rounding<0>);
-        test_support::run("signal_set<1> capacity rounding", capacity_rounding<1>);
-        test_support::run("signal_set<2> capacity rounding", capacity_rounding<2>);
         test_support::run("signal_set<0> one tree", one_tree_behavior<0>);
         test_support::run("signal_set<1> one tree", one_tree_behavior<1>);
         test_support::run("signal_set<2> one tree", one_tree_behavior<2>);

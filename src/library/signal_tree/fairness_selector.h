@@ -1,9 +1,7 @@
 #pragma once
 
-#include "./node_traits.h"
+#include "./selector_concept.h"
 
-#include <bit>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -11,16 +9,6 @@
 
 namespace bcpp::concurrency
 {
-
-    //==============================================================================
-    template <typename Selector>
-    concept selector_concept = requires(Selector selector, std::uint64_t hint, std::uint64_t counters)
-    {
-        Selector{std::integral_constant<std::size_t, node_traits<1>::node_capacity>{}};
-        { selector.mask_ } -> std::convertible_to<std::uint64_t>;
-        { selector.select(node_traits<1>{}, hint, counters) } -> std::same_as<std::size_t>;
-    };
-
 
     //==============================================================================
     class fairness_selector
@@ -35,7 +23,7 @@ namespace bcpp::concurrency
         }
 
         template <branch_node_traits_concept Traits>
-        std::size_t select(Traits, std::uint64_t hint, std::uint64_t counters) noexcept
+        constexpr std::size_t select(Traits, std::uint64_t hint, std::uint64_t counters) noexcept
         {
             return tournament<Traits, Traits::lanes_per_node>(hint, counters, mask_);
         }
@@ -45,7 +33,7 @@ namespace bcpp::concurrency
     private:
 
         template <typename Traits, std::uint64_t L>
-        static std::size_t tournament(std::uint64_t hint, std::uint64_t counters, std::uint64_t & mask) noexcept
+        static constexpr std::size_t tournament(std::uint64_t hint, std::uint64_t counters, std::uint64_t & mask) noexcept
         {
             if constexpr (L == 1)
             {
@@ -84,3 +72,6 @@ namespace bcpp::concurrency
     };
 
 } // namespace bcpp::concurrency
+
+
+#include "./validation/fairness_selector.h"

@@ -1,12 +1,14 @@
 # Work Contract tests
 
-Follow the [build instructions](../../../README.md#build-and-test).
-`WORK_CONTRACT_BUILD_TESTS` defaults to `ON` for a top-level build.
+The headers [check](validation/) ID conversions, handle ownership, callable
+constraints and execution modes at compile time. The
+[default build](../../../README.md#build-and-test) enables runtime tests
+through `WORK_CONTRACT_BUILD_TESTS`.
 
 | Test source | What it checks |
 |---|---|
 | [Introduction](../../test/introduction_example_test.cpp) | Three invocations and a separate release action |
-| [API](../../test/api_test.cpp) | Type constraints, execution modes, capacity, exhaustion and creation failures |
+| [API](../../test/api_test.cpp) | Hashing, capacity, exhaustion and creation failures |
 | [Lifecycle](../../test/lifecycle_test.cpp) | Coalescing, release precedence, exception cleanup and nested execution |
 | [Generation](../../test/generation_test.cpp) | Slot reuse and stale scheduling during 500,000 one-shot invocations |
 | [Concurrent API](../../test/concurrency_api_test.cpp) | Concurrent creation, serialized callbacks, release during execution, hints and group isolation |

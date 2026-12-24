@@ -171,6 +171,9 @@ namespace bcpp::concurrency
 } // namespace bcpp::concurrency
 
 
+#include "./validation/signal_tree.h"
+
+
 //==============================================================================
 template <bcpp::concurrency::signal_tree_traits_concept T>
 template <bcpp::concurrency::selector_concept Selector>

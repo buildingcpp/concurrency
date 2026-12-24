@@ -3,20 +3,18 @@
 #include <library/signal_tree/densest_child_selector.h>
 #include <library/signal_tree/signal_tree.h>
 
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <string_view>
-#include <type_traits>
 #include <vector>
 
 
 namespace
 {
 
-    using default_tree = bcpp::concurrency::signal_tree<bcpp::concurrency::default_signal_tree_traits>;
+    using bcpp::concurrency::signal_id;
 
 
     constexpr auto value(bcpp::concurrency::signal_id signal) noexcept
@@ -25,50 +23,9 @@ namespace
     }
 
 
-    static_assert(test_support::signal_tree<0>::capacity == 64);
-    static_assert(test_support::signal_tree<1>::capacity == 512);
-    static_assert(test_support::signal_tree<2>::capacity == 2'048);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<0>::node_count == 1);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<1>::level_node_count<0>() == 8);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<1>::level_offset<1>() == 8);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<1>::node_count == 9);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<2>::level_node_count<0>() == 32);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<2>::level_offset<1>() == 32);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<2>::level_node_count<1>() == 4);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<2>::level_offset<2>() == 36);
-    static_assert(bcpp::concurrency::detail::signal_tree_layout<2>::node_count == 37);
-    static_assert(alignof(test_support::signal_tree<0>) == 64);
-    static_assert(alignof(test_support::signal_tree<1>) == 64);
-    static_assert(alignof(test_support::signal_tree<2>) == 64);
-    static_assert(sizeof(test_support::signal_tree<0>) == 64);
-    static_assert(sizeof(test_support::signal_tree<1>) == 576);
-    static_assert(sizeof(test_support::signal_tree<2>) == 2'368);
-    static_assert(std::is_standard_layout_v<test_support::signal_tree<0>>);
-    static_assert(std::is_standard_layout_v<test_support::signal_tree<1>>);
-    static_assert(std::is_standard_layout_v<test_support::signal_tree<2>>);
-    static_assert(bcpp::concurrency::signal_tree_traits_concept<bcpp::concurrency::default_signal_tree_traits>);
-    static_assert(not bcpp::concurrency::signal_tree_traits_concept<std::int32_t>);
-    static_assert(std::same_as<decltype(bcpp::concurrency::signal_tree{}), default_tree>);
-    static_assert(std::same_as<decltype(default_tree::set_result::setSuccessful_), bool>);
-    static_assert(std::same_as<decltype(default_tree::set_result::transition_), default_tree::set_transition>);
-    static_assert(std::same_as<decltype(default_tree::select_result::signal_), bcpp::concurrency::signal_id>);
-    static_assert(std::same_as<decltype(default_tree::select_result::transition_), default_tree::select_transition>);
-    static_assert(bcpp::concurrency::selector_concept<bcpp::concurrency::fairness_selector>);
-    static_assert(bcpp::concurrency::selector_concept<bcpp::concurrency::densest_child_selector>);
-
-
-    void signal_id_basics()
+    void signal_id_hash()
     {
-        auto invalid = bcpp::concurrency::signal_id{};
-        auto alsoInvalid = bcpp::concurrency::signal_id::invalid();
-        auto first = bcpp::concurrency::signal_id{0};
-        auto second = bcpp::concurrency::signal_id{1};
-
-        test_support::require(not invalid.valid(), "default signal_id must be invalid");
-        test_support::require(invalid == alsoInvalid, "invalid signal ids must compare equal");
-        test_support::require(first.valid(), "constructed signal_id must be valid");
-        test_support::require(first < second, "signal ids must preserve numeric ordering");
-        test_support::require(std::hash<bcpp::concurrency::signal_id>{}(second) == std::hash<std::uint64_t>{}(1),
+        test_support::require(std::hash<signal_id>{}(signal_id{1}) == std::hash<std::uint64_t>{}(1),
                 "signal_id hash must use its numeric value");
     }
 
@@ -76,7 +33,6 @@ namespace
     template <std::size_t N>
     void occupancy_transitions()
     {
-        using bcpp::concurrency::signal_id;
         using test_support::require;
         using set_transition = typename test_support::signal_tree<N>::set_transition;
         using select_transition = typename test_support::signal_tree<N>::select_transition;
@@ -118,7 +74,6 @@ namespace
 
     void no_wrap_miss_preserves_earlier_signal()
     {
-        using bcpp::concurrency::signal_id;
         test_support::signal_tree<0, bcpp::concurrency::signal_tree_wrap_policy::no_wrap> tree;
         using select_transition = decltype(tree)::select_transition;
         tree.set(signal_id{1});
@@ -233,7 +188,6 @@ namespace
 
     void hint_prefers_a_nonempty_half()
     {
-        using bcpp::concurrency::signal_id;
         test_support::signal_tree<1> tree;
         tree.set(signal_id{0});
         tree.set(signal_id{128});
@@ -276,7 +230,7 @@ int main()
 {
     return test_support::run_suite([]
     {
-        test_support::run("signal_id basics", signal_id_basics);
+        test_support::run("signal_id hash", signal_id_hash);
         test_support::run("signal_tree<0> occupancy transitions", occupancy_transitions<0>);
         test_support::run("signal_tree<1> occupancy transitions", occupancy_transitions<1>);
         test_support::run("signal_tree<2> occupancy transitions", occupancy_transitions<2>);

@@ -1,12 +1,13 @@
 # Signal Tree tests
 
-Follow the [build instructions](../../../README.md#build-and-test).
-`SIGNAL_TREE_BUILD_TESTS` defaults to `ON` for a top-level build.
+The headers [check](validation/) IDs, layout, capacity and selection policies
+at compile time. The [default build](../../../README.md#build-and-test)
+enables runtime tests through `SIGNAL_TREE_BUILD_TESTS`.
 
 | Test source | What it checks |
 |---|---|
-| [Tree](../../test/signal_tree/signal_tree_test.cpp) | Layout, root transitions, hinted selection, density ties and no-wrap misses |
-| [Set](../../test/signal_tree/signal_set_test.cpp) | Sharding, circular scans, invalid IDs and hints |
+| [Tree](../../test/signal_tree/signal_tree_test.cpp) | Root transitions, selection order and no-wrap misses |
+| [Set](../../test/signal_tree/signal_set_test.cpp) | Sharding, shared storage, circular scans, invalid IDs and hints |
 | [Selection contract](../../test/signal_tree/selection_contract_test.cpp) | Draining stable populations across policies and hints |
 | [Concurrency](../../test/signal_tree/signal_tree_concurrency_test.cpp) | One root transition per fill or drain, duplicate publication, exclusive selection and payload visibility |
 | [Blocking](../../test/signal_tree/blocking_signal_set_test.cpp) | Preloaded trees, wakeups, stop and deadlines while the final root count is reserved |

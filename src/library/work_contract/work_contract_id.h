@@ -48,6 +48,9 @@ namespace bcpp::concurrency
 } // namespace bcpp::concurrency
 
 
+#include "./validation/work_contract_id.h"
+
+
 //==============================================================================
 template <>
 struct std::hash<bcpp::concurrency::work_contract_id>
