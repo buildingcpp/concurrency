@@ -1,5 +1,7 @@
 # Building C++ Concurrency
 
+[![CI](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml)
+
 A connection receives 100 messages. Its inbox preserves all 100 in order.
 The scheduler needs one piece of information — the connection has work.
 
@@ -34,5 +36,6 @@ to the first command, pointing at the directory containing `CMakeLists.txt`.
 [Signal Tree tests](src/library/signal_tree/TESTING.md) ·
 [Work Contract tests](src/library/work_contract/TESTING.md) ·
 [Benchmarks](CONCURRENCY.md#benchmarks) ·
+[Interactive charts](https://buildingcpp.github.io/concurrency/signal_tree/) ·
 [Scheduling locality research](research/scheduling_locality/README.md) ·
 [MIT license](LICENSE)
