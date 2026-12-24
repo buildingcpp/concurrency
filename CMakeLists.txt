@@ -17,11 +17,8 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_compile_options(-g -O0 -Wall)
-else()
-    add_compile_options(-O3 -g -Wall)
-endif()
+# Let the build configuration choose the optimization level, including for sanitizers.
+add_compile_options(-Wall $<$<CONFIG:Release>:-g>)
 
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)

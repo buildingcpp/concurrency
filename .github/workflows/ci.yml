@@ -23,8 +23,19 @@ jobs:
           - name: Clang Release
             compiler: clang++
             options: -DCONCURRENCY_BUILD_LOCALITY=ON
+          - name: AddressSanitizer + UBSan
+            compiler: clang++
+            sanitizers: address,undefined
+          - name: ThreadSanitizer
+            compiler: clang++
+            sanitizers: thread
+            # TSan observes threads within one process. Both Release jobs cover fork().
+            test_options: -E ^process_shared_signal_set_test$
     env:
       CXX: ${{ matrix.compiler }}
+      SANITIZERS: ${{ matrix.sanitizers }}
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      TSAN_OPTIONS: halt_on_error=1
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -33,11 +44,16 @@ jobs:
         run: |
           "$CXX" --version
           cmake --version
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+          if [[ -n "$SANITIZERS" ]]; then
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+              -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=$SANITIZERS"
+          else
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+          fi
       - name: Build
         run: cmake --build build --parallel 4
       - name: Test
-        run: ctest --test-dir build --output-on-failure --no-tests=error
+        run: ctest --test-dir build --output-on-failure --no-tests=error ${{ matrix.test_options }}
       - name: Build and run a separate CMake consumer
         if: matrix.compiler == 'g++'
         run: |
