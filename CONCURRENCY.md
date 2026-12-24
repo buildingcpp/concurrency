@@ -31,6 +31,9 @@ The separate [scheduling locality study](research/scheduling_locality/README.md)
 compares workloads where the next ready ID stays in one leaf or moves to
 another tree. Enable `CONCURRENCY_BUILD_LOCALITY` to build it.
 
+The Signal Tree benchmark fetches the pinned queue libraries and needs
+Boost development headers on the build machine.
+
 The Signal Tree driver requests CPUs 16–31 for its threads. Check the CPU
 list in the driver against the test machine. The [workloads](src/library/signal_tree/TESTING.md#benchmarks)
 determine which locality and fairness conclusions the measurements support.
