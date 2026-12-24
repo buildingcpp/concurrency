@@ -361,13 +361,18 @@ inline auto bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::c
         return {};
     auto_return_available_signal autoReturnAvailableSignal(selected, sharedState_->available_);
 
+    std::function<void()> work{std::forward<WorkFunction>(workFunction)};
+    std::function<void()> release{std::forward<ReleaseFunction>(releaseFunction)};
+    std::function<void(std::exception_ptr)> exception{std::forward<ExceptionFunction>(exceptionFunction)};
+
     auto contractId = work_contract_id{selected};
-    auto & contract = sharedState_->contracts_[static_cast<std::uint64_t>(contractId)];
+    auto index = static_cast<std::uint64_t>(contractId);
+    auto & contract = sharedState_->contracts_[index];
     auto generation = contract.state_.load(std::memory_order_acquire) & generation_mask;
     contract.state_.store(generation, std::memory_order_relaxed);
-    work_[static_cast<std::uint64_t>(contractId)] = std::forward<WorkFunction>(workFunction);
-    release_[static_cast<std::uint64_t>(contractId)] = std::forward<ReleaseFunction>(releaseFunction);
-    exception_[static_cast<std::uint64_t>(contractId)] = std::forward<ExceptionFunction>(exceptionFunction);
+    work_[index] = std::move(work);
+    release_[index] = std::move(release);
+    exception_[index] = std::move(exception);
     autoReturnAvailableSignal.commit();
 
     return work_contract(sharedState_.get(), contractId, generation, initialState);
