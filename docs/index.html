@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Building C++ Concurrency</title>
+  <meta name="description" content="Signal Tree and Work Contract track readiness and serialize callbacks on application-owned threads in C++20.">
+  <style>
+    :root { color-scheme: light dark; --ink: #142f34; --accent: #006659; --line: #c8d6d2; --paper: #f8faf7; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #e1ecec; --accent: #74dec8; --line: #385052; --paper: #102125; }
+    }
+    body { background: var(--paper); color: var(--ink); margin: auto; max-width: 58rem; padding: 0 6vw 3rem; font: 1.05rem/1.55 system-ui, sans-serif; }
+    header, footer { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.25rem 0; }
+    header { border-bottom: 1px solid var(--line); }
+    header, footer, small { font: 0.9rem/1.5 ui-monospace, monospace; }
+    a { color: var(--accent); text-underline-offset: .22em; text-decoration-thickness: 1px; }
+    a:hover, a:focus-visible { text-decoration-thickness: 3px; }
+    h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -.055em; line-height: 1.08; margin: .85em 0 .35em; }
+    h2 { font-size: 1.4rem; margin: 0; letter-spacing: -.02em; }
+    p { margin: .65em 0 0; }
+    .intro { font-size: 1.25rem; max-width: 54ch; margin-bottom: 2.5rem; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2rem; }
+    section { border-top: 1px solid var(--line); padding: 1.6rem 0 2rem; }
+    .guides section { border-top: 3px solid var(--accent); }
+    footer { border-top: 1px solid var(--line); }
+    @media (max-width: 48rem) { .pair { gap: 0; grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <span>buildingcpp / C++20 · Linux</span>
+    <a href="https://github.com/buildingcpp/concurrency">Source on GitHub ↗</a>
+  </header>
+  <main>
+    <h1>Building C++ Concurrency</h1>
+    <p class="intro">A connection receives 100 messages. Its inbox keeps all 100 in order.
+      One signal tells the scheduler that the connection needs service.</p>
+
+    <div class="pair guides">
+      <section>
+        <h2><a href="https://github.com/buildingcpp/concurrency/blob/main/src/library/signal_tree/README.md">Signal Tree</a></h2>
+        <p>Mark an ID ready, then select and clear a ready ID. Repeated signals for a pending ID coalesce. Your application owns the data.</p>
+      </section>
+      <section>
+        <h2><a href="https://github.com/buildingcpp/concurrency/blob/main/src/library/work_contract/INTRODUCTION.md">Work Contract</a></h2>
+        <p>Associate an ID with a callback. Your threads can run different contracts in parallel. Invocations of the same contract never overlap.</p>
+      </section>
+    </div>
+
+    <div class="pair">
+      <section>
+        <h2><a href="signal_tree/">Interactive benchmarks</a></h2>
+        <p>Explore throughput and service distance. Check how many IDs received service alongside the rate of selections.</p>
+      </section>
+      <section>
+        <h2><a href="https://github.com/buildingcpp/concurrency/tree/main/research/scheduling_locality">Scheduling locality</a></h2>
+        <p>What changes when each callback schedules work in another tree? Compare controlled workloads, measured slowdowns and the cost of favoring nearby work.</p>
+      </section>
+    </div>
+
+    <section>
+      <h2>Conference talks</h2>
+      <p><small>C++Now 2026</small> &nbsp; <a href="https://youtu.be/ZRd_XN3LGxo">Signal Trees</a></p>
+      <p><small>CppCon 2025</small> &nbsp; <a href="https://youtu.be/5ghAa7B5bF0">Work Contracts in Action</a></p>
+      <p><small>CppCon 2024</small> &nbsp; <a href="https://youtu.be/oj-_vpZNMVw">Work Contracts</a></p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/buildingcpp/concurrency#build-and-test">Build and test</a>
+    <a href="https://github.com/buildingcpp/concurrency/blob/main/LICENSE">MIT license</a>
+  </footer>
+</body>
+</html>
