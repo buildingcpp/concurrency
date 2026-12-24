@@ -111,6 +111,9 @@ inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
     capacity_(signalTrees_.size() * tree_capacity)
 {
     assert((not signalTrees_.empty()));
+
+    if constexpr (blocking)
+        blockingState_.attach(signalTrees_);
 }
 
 

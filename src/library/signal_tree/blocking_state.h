@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <ctime>
 #include <mutex>
+#include <span>
 
 
 namespace bcpp::concurrency::detail
@@ -40,6 +41,9 @@ namespace bcpp::concurrency::detail
     class blocking_state<process_sharing::process_private>
     {
     public:
+
+        template <typename Tree>
+        void attach(std::span<Tree>) noexcept;
 
         void increment() noexcept;
         void decrement() noexcept;
@@ -89,6 +93,24 @@ namespace bcpp::concurrency::detail
     };
 
 } // namespace bcpp::concurrency::detail
+
+
+//==============================================================================
+template <typename Tree>
+inline void bcpp::concurrency::detail::blocking_state<
+        bcpp::concurrency::process_sharing::process_private>::attach
+(
+    std::span<Tree> trees
+) noexcept
+{
+    std::int64_t count = 0;
+    for (auto const & tree : trees)
+    {
+        if (not tree.empty())
+            ++count;
+    }
+    nonEmptyTreeCount_.store(count, std::memory_order_relaxed);
+}
 
 
 //==============================================================================

@@ -169,6 +169,36 @@ namespace
     }
 
 
+    template <std::size_t tree_depth>
+    void blocking_set_counts_preloaded_trees()
+    {
+        using signal_set = blocking_signal_set<tree_depth>;
+        using bcpp::concurrency::signal_id;
+        using test_support::require;
+
+        std::array<typename signal_set::tree_type, 3> trees;
+        trees[0].set(signal_id{1});
+        trees[0].set(signal_id{2});
+        trees[2].set(signal_id{3});
+
+        signal_set signals{trees};
+        require(signals.non_empty_tree_count() == 2, "count each populated tree once");
+
+        signal_id hint{0};
+        require(signals.select(hint) == signal_id{1}, "first preloaded signal must be selectable");
+        require(signals.non_empty_tree_count() == 2, "the first tree still contains a signal");
+        require(signals.select(hint) == signal_id{2}, "second preloaded signal must be selectable");
+        require(signals.non_empty_tree_count() == 1, "only the last tree should remain populated");
+        require(signals.select(hint).valid(), "last preloaded signal must be selectable");
+        require(signals.non_empty_tree_count() == 0, "all preloaded trees must drain");
+
+        require(signals.set(signal_id{7}), "republish into a drained tree");
+        require(signals.non_empty_tree_count() == 1, "republishing must restore the wakeup count");
+        require(signals.select(hint, 1s) == signal_id{7}, "timed selection must consume the new signal");
+        require(signals.non_empty_tree_count() == 0, "timed selection must balance the count");
+    }
+
+
     void timed_select_honors_timeout()
     {
         blocking_signal_set<0> signals{64};
@@ -416,6 +446,9 @@ int main()
                 non_empty_tree_count_tracks_physical_trees<1>);
         test_support::run("signal_set<2> physical-tree count",
                 non_empty_tree_count_tracks_physical_trees<2>);
+        test_support::run("signal_set<0> preloaded trees", blocking_set_counts_preloaded_trees<0>);
+        test_support::run("signal_set<1> preloaded trees", blocking_set_counts_preloaded_trees<1>);
+        test_support::run("signal_set<2> preloaded trees", blocking_set_counts_preloaded_trees<2>);
         test_support::run("timed select timeout", timed_select_honors_timeout);
         test_support::run("private timed select during a reservation", []
         {

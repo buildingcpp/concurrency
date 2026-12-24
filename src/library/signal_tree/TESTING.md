@@ -15,7 +15,7 @@ ctest --test-dir build --output-on-failure
 |---|---|
 | `signal_tree_test` | Tree layout, traits, selection, setting, and compile-time structure. |
 | `signal_set_test` | Sharding, hint traversal, capacity, wraparound, and invalid signals. |
-| `blocking_signal_set_test` | Blocking selection, try selection, timeouts, stop, and concurrent wakeups. |
+| `blocking_signal_set_test` | Preloaded trees, blocking selection, try selection, timeouts, stop, and concurrent wakeups. |
 | `selection_contract_test` | The complete tree/set selection contract across selectors, hints, and shards. |
 | `signal_tree_concurrency_test` | Concurrent set/select behavior and publication under repeated contention. |
 

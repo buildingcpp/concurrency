@@ -221,6 +221,21 @@ operation. Before destroying a blocking signal set or tree, the owner must call
 executing a timed selection. Destruction while another thread is using the
 object is unsupported.
 
+### External storage
+
+Supply a nonempty span of live trees. Keep the storage alive until all
+users have finished. All writers and selectors on a blocking set must
+share its wakeup state.
+
+- **Process-private.** Trees may already hold signals. Finish all pending
+  operations and give the [constructor](signal_set.h) exclusive access to
+  the span. It checks each root once and counts each nonempty tree once.
+  After attachment, publish and select through that same blocking set.
+- **Process-shared.** Construct the trees and one `shared_state_type` in
+  shared memory. Every process attaches to those same objects. Preserve
+  the live count when another process joins. See the
+  [fork example](../../test/signal_tree/process_shared_signal_set_test.cpp).
+
 ## Typical worker loop
 
 ```cpp
