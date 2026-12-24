@@ -52,10 +52,10 @@ namespace bcpp::concurrency
 
         bool set(signal_id) noexcept;
 
-        template <typename Selector = fairness_selector>
+        template <selector_concept<tree_depth> Selector = fairness_selector>
         signal_id select(signal_id & hint) noexcept;
 
-        template <typename Selector = fairness_selector, typename Rep, typename Period>
+        template <selector_concept<tree_depth> Selector = fairness_selector, typename Rep, typename Period>
         signal_id select(signal_id & hint, std::chrono::duration<Rep, Period> timeout) requires (blocking);
 
         void stop() noexcept requires (blocking);
@@ -159,7 +159,7 @@ inline bool bcpp::concurrency::signal_set<tree_depth, mode, sharing>::set
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-template <typename Selector>
+template <bcpp::concurrency::selector_concept<tree_depth> Selector>
 inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mode, sharing>::select
 (
     signal_id & hint
@@ -209,7 +209,7 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-template <typename Selector, typename Rep, typename Period>
+template <bcpp::concurrency::selector_concept<tree_depth> Selector, typename Rep, typename Period>
 inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mode, sharing>::select
 (
     signal_id & hint,
@@ -219,14 +219,22 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     if (timeout <= std::chrono::duration<Rep, Period>::zero())
         return select<Selector>(hint);
 
-    auto deadline = std::chrono::steady_clock::now() + timeout;
+    using clock = std::chrono::steady_clock;
+    using ticks = std::chrono::duration<long double, clock::period>;
+
+    auto now = clock::now();
+    auto deadline = clock::time_point::max();
+    // Converting to integral clock ticks can overflow even before adding the timeout.
+    auto requested = ticks{timeout};
+    if (requested < deadline - now)
+        deadline = now + std::chrono::ceil<clock::duration>(requested);
 
     while (true)
     {
         if (auto selected = select<Selector>(hint); selected.valid())
             return selected;
         // A reservation can keep the wait predicate true after the last signal is claimed.
-        if (std::chrono::steady_clock::now() >= deadline)
+        if (clock::now() >= deadline)
             return {};
         if (not blockingState_.wait_until(deadline))
             return {};

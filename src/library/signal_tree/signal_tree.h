@@ -133,7 +133,7 @@ namespace bcpp::concurrency
 
         bool empty() const noexcept;
 
-        template <selector_concept Selector = fairness_selector>
+        template <selector_concept<T::tree_size> Selector = fairness_selector>
         [[gnu::always_inline]] inline select_result select(signal_id &) noexcept;
 
     private:
@@ -176,7 +176,7 @@ namespace bcpp::concurrency
 
 //==============================================================================
 template <bcpp::concurrency::signal_tree_traits_concept T>
-template <bcpp::concurrency::selector_concept Selector>
+template <bcpp::concurrency::selector_concept<T::tree_size> Selector>
 [[gnu::always_inline]] inline auto bcpp::concurrency::signal_tree<T>::select
 (
     signal_id & hint
@@ -193,7 +193,8 @@ template <bcpp::concurrency::selector_concept Selector>
         hint = {};
         return {};
     }
-    auto b = selector.mask_ & (~selector.mask_ + 1ull);
+    auto mask = static_cast<std::uint64_t>(selector.mask_);
+    auto b = mask & (~mask + 1ull);
     auto selectedValue = static_cast<signal_id::value_type>(selected);
     auto nextHintCandidateValue = static_cast<signal_id::value_type>(nextHintCandidate);
     auto fallback = (b != 0) ? signal_id{(selectedValue | b) & ~(b - 1ull)} : signal_id{};
@@ -378,7 +379,7 @@ inline auto bcpp::concurrency::signal_tree<T>::select
 
     while (candidate != 0)
     {
-        auto attemptSelector = selector;
+        Selector attemptSelector(selector);
         auto hintValue = static_cast<signal_id::value_type>(hint);
         auto selected = attemptSelector.select(node_traits_type{}, hintValue, candidate);
         auto laneAddend = 1ull << (selected * node_traits_type::lane_width);
