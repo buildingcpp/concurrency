@@ -74,34 +74,6 @@ namespace
 
 
     template <std::size_t N>
-    void basic_transitions()
-    {
-        test_support::signal_tree<N> tree;
-        auto hint = bcpp::concurrency::signal_id{7};
-
-        test_support::require(tree.empty(), "new signal tree must be empty");
-        test_support::require(not tree.select(hint).signal_.valid(),
-                "empty signal tree must not select a signal");
-        test_support::require(not hint.valid(), "failed selection must invalidate the hint");
-
-        auto signal = bcpp::concurrency::signal_id{test_support::signal_tree<N>::capacity / 2};
-        test_support::require(tree.set(signal).setSuccessful_, "first set must publish the signal");
-        test_support::require(not tree.set(signal).setSuccessful_, "duplicate set must be idempotent");
-        test_support::require(not tree.empty(), "published signal must make the tree nonempty");
-
-        hint = bcpp::concurrency::signal_id{0};
-        test_support::require(tree.select(hint).signal_ == signal, "selection must return the published signal");
-        test_support::require(tree.empty(), "selection must clear the signal");
-        test_support::require(tree.set(signal).setSuccessful_, "a selected signal must be publishable again");
-
-        hint = bcpp::concurrency::signal_id{0};
-        test_support::require(tree.select(hint).signal_ == signal,
-                "republished signal must be selectable");
-        test_support::require(tree.empty(), "republished signal must be cleared");
-    }
-
-
-    template <std::size_t N>
     void occupancy_transitions()
     {
         using bcpp::concurrency::signal_id;
@@ -110,15 +82,17 @@ namespace
         using select_transition = typename test_support::signal_tree<N>::select_transition;
 
         test_support::signal_tree<N> tree;
-        signal_id hint{0};
-
+        signal_id hint{7};
+        require(tree.empty(), "new tree must be empty");
         auto miss = tree.select(hint);
         require(not miss.signal_.valid() && miss.transition_ == select_transition::none,
                 "selecting from an empty tree must report no transition");
+        require(not hint.valid(), "a miss must invalidate the hint");
 
         auto first = tree.set(signal_id{1});
         require(first.setSuccessful_ && first.transition_ == set_transition::transitioned_from_empty,
                 "the first signal must transition the tree from empty");
+        require(not tree.empty(), "a published signal must make the tree nonempty");
 
         auto duplicate = tree.set(signal_id{1});
         require(not duplicate.setSuccessful_ && duplicate.transition_ == set_transition::none,
@@ -135,6 +109,10 @@ namespace
         auto last = tree.select(hint);
         require(last.signal_ == signal_id{2} && last.transition_ == select_transition::transitioned_to_empty,
                 "only the final selection must transition the tree to empty");
+        require(tree.empty(), "the last selection must drain the tree");
+
+        require(tree.set(signal_id{1}).setSuccessful_, "a selected signal can be published again");
+        require(tree.select(hint).signal_ == signal_id{1} && tree.empty(), "select the republished signal");
     }
 
 
@@ -253,29 +231,42 @@ namespace
     }
 
 
-    template <std::size_t N>
-    void densest_selector_prefers_the_densest_root_child()
+    void hint_prefers_a_nonempty_half()
     {
-        constexpr auto childCapacity = bcpp::concurrency::node_traits<N - 1>::node_capacity;
-        constexpr auto denseChildBase = test_support::signal_tree<N>::capacity - childCapacity;
+        using bcpp::concurrency::signal_id;
+        test_support::signal_tree<1> tree;
+        tree.set(signal_id{0});
+        tree.set(signal_id{128});
+
+        signal_id hint{64};
+        test_support::require(tree.select(hint).signal_ == signal_id{0},
+                "the hinted pair of leaves contains 0 even though 128 is ahead of the hint");
+        test_support::require(tree.select(hint).signal_ == signal_id{128}, "128 must remain ready");
+    }
+
+
+    template <std::size_t N>
+    void densest_selector_compares_half_totals()
+    {
+        using namespace bcpp::concurrency;
+        constexpr auto child = node_traits<N - 1>::node_capacity;
+        constexpr auto right = test_support::signal_tree<N>::capacity / 2;
         test_support::signal_tree<N> tree;
 
-        test_support::require(tree.set(bcpp::concurrency::signal_id{0}).setSuccessful_,
-                "sparse child signal must be publishable");
-        test_support::require(tree.set(bcpp::concurrency::signal_id{denseChildBase}).setSuccessful_,
-                "dense child signal must be publishable");
-        test_support::require(tree.set(bcpp::concurrency::signal_id{denseChildBase + 1}).setSuccessful_,
-                "dense child signal must be publishable");
-        test_support::require(tree.set(bcpp::concurrency::signal_id{denseChildBase + 2}).setSuccessful_,
-                "dense child signal must be publishable");
+        // Two children on the left have two signals each. One on the right has three.
+        for (std::uint64_t i = 0; i < 2; ++i)
+        {
+            tree.set(signal_id{i});
+            tree.set(signal_id{child + i});
+        }
+        for (std::uint64_t i = 0; i < 3; ++i)
+            tree.set(signal_id{right + i});
 
-        auto hint = bcpp::concurrency::signal_id{0};
-        auto [selected, transition] =
-                tree.template select<bcpp::concurrency::densest_child_selector>(hint);
-        test_support::require(transition == test_support::signal_tree<N>::select_transition::none,
-                "other signals must remain after selection");
-        test_support::require(value(selected) >= denseChildBase,
-                "densest selector must choose the root child containing more signals");
+        signal_id hint{0};
+        auto select = [&] { return tree.template select<densest_child_selector>(hint).signal_; };
+        test_support::require(select() == signal_id{0}, "4 beats 3 and the 2-2 child tie goes left");
+        test_support::require(select() == signal_id{child}, "a 3-3 root tie goes left, then 2 beats 1");
+        test_support::require(select() == signal_id{right}, "the right half now leads 3 to 2");
     }
 
 } // namespace
@@ -286,9 +277,6 @@ int main()
     return test_support::run_suite([]
     {
         test_support::run("signal_id basics", signal_id_basics);
-        test_support::run("signal_tree<0> basic transitions", basic_transitions<0>);
-        test_support::run("signal_tree<1> basic transitions", basic_transitions<1>);
-        test_support::run("signal_tree<2> basic transitions", basic_transitions<2>);
         test_support::run("signal_tree<0> occupancy transitions", occupancy_transitions<0>);
         test_support::run("signal_tree<1> occupancy transitions", occupancy_transitions<1>);
         test_support::run("signal_tree<2> occupancy transitions", occupancy_transitions<2>);
@@ -299,7 +287,8 @@ int main()
         test_support::run("signal_tree<0> leaf selection matrix", leaf_selection_matrix);
         test_support::run("signal_tree<1> branch wrap", branch_selection_wraps_to_ready_work<1>);
         test_support::run("signal_tree<2> branch wrap", branch_selection_wraps_to_ready_work<2>);
-        test_support::run("signal_tree<1> densest selector", densest_selector_prefers_the_densest_root_child<1>);
-        test_support::run("signal_tree<2> densest selector", densest_selector_prefers_the_densest_root_child<2>);
+        test_support::run("signal_tree<1> hinted half", hint_prefers_a_nonempty_half);
+        test_support::run("signal_tree<1> densest selector", densest_selector_compares_half_totals<1>);
+        test_support::run("signal_tree<2> densest selector", densest_selector_compares_half_totals<2>);
     });
 }

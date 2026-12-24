@@ -56,8 +56,8 @@ namespace
         std::vector<std::uint64_t> & values
     )
     {
-        std::ranges::sort(values);
-        values.erase(std::ranges::unique(values).begin(), values.end());
+        std::sort(values.begin(), values.end());
+        values.erase(std::unique(values.begin(), values.end()), values.end());
     }
 
 
@@ -138,7 +138,7 @@ namespace
     )
     {
         normalize(ready);
-        if ((not ready.empty()) && (std::ranges::find(sets, ready) == sets.end()))
+        if ((not ready.empty()) && (std::find(sets.begin(), sets.end(), ready) == sets.end()))
             sets.push_back(std::move(ready));
     }
 
@@ -224,7 +224,7 @@ namespace
             auto selected = test_support::select_signal<Selector>(signals, hint);
             test_support::require(selected.valid(), failureContext);
 
-            auto found = std::ranges::find(ready, value(selected));
+            auto found = std::find(ready.begin(), ready.end(), value(selected));
             test_support::require(found != ready.end(), failureContext);
             ready.erase(found);
         }

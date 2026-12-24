@@ -32,7 +32,7 @@ namespace
 
 
     //==========================================================================
-    void set_in_one_process_wakes_another_process()
+    void child_selects_signal_from_parent()
     {
         auto * mapping = ::mmap(nullptr, sizeof(shared_storage), PROT_READ | PROT_WRITE,
                 MAP_SHARED | MAP_ANONYMOUS, -1, 0);
@@ -56,7 +56,8 @@ namespace
                 storage->blockingState_
             };
             std::uint8_t ready = 1;
-            static_cast<void>(::write(readyPipe[1], &ready, sizeof(ready)));
+            if (::write(readyPipe[1], &ready, sizeof(ready)) != sizeof(ready))
+                ::_exit(2);
 
             auto hint = bcpp::concurrency::signal_id{0};
             auto selected = signals.select(hint, 5s);
@@ -92,7 +93,7 @@ namespace
         test_support::require((waitedFor == child), "parent process must reap the child");
         test_support::require((WIFEXITED(childStatus)), "child process must exit normally");
         test_support::require((WEXITSTATUS(childStatus) == 0),
-                "shared timed selection must wake and receive the signal");
+                "the child must receive the signal before its deadline");
         test_support::require((unmapResult == 0), "shared test storage must unmap");
     }
 
@@ -103,6 +104,6 @@ int main()
 {
     return test_support::run_suite([]
     {
-        test_support::run("process-shared signal-set wake", set_in_one_process_wakes_another_process);
+        test_support::run("process-shared signal delivery", child_selects_signal_from_parent);
     });
 }

@@ -189,7 +189,8 @@ namespace
         require(signals.non_empty_tree_count() == 2, "the first tree still contains a signal");
         require(signals.select(hint) == signal_id{2}, "second preloaded signal must be selectable");
         require(signals.non_empty_tree_count() == 1, "only the last tree should remain populated");
-        require(signals.select(hint).valid(), "last preloaded signal must be selectable");
+        require(signals.select(hint) == signal_id{2 * signal_set::tree_type::capacity + 3},
+                "the last preloaded signal must include its tree offset");
         require(signals.non_empty_tree_count() == 0, "all preloaded trees must drain");
 
         require(signals.set(signal_id{7}), "republish into a drained tree");

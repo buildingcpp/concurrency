@@ -58,7 +58,7 @@ namespace
                 "exactly one publisher must transition the tree from empty");
         for (auto const & count : successfulSets)
             test_support::require(count.load(std::memory_order_relaxed) == 1,
-                    "concurrent duplicate publishers must produce one transition per signal");
+                    "concurrent duplicate publishers must produce one successful set per signal");
 
         auto hint = bcpp::concurrency::signal_id{0};
         std::size_t selectedCount = 0;

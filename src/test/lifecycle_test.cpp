@@ -147,35 +147,6 @@ void test_move_semantics(wc_test::suite & suite)
 
 
 //=============================================================================
-void test_self_control_and_context(wc_test::suite & suite)
-{
-    bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
-    std::uint64_t runs{};
-    bcpp::concurrency::work_contract_id observed;
-
-    suite.check(not bcpp::concurrency::this_contract::is_executing(), "this_contract is inactive outside work");
-
-    auto contract = group.create_contract(
-            [&]
-            {
-                ++runs;
-                suite.check(bcpp::concurrency::this_contract::is_executing(), "this_contract is active inside work");
-                observed = bcpp::concurrency::this_contract::get_id();
-                if (runs < 3)
-                    bcpp::concurrency::this_contract::schedule();
-                else
-                    bcpp::concurrency::this_contract::release();
-            },
-            bcpp::concurrency::work_contract::initial_state::scheduled);
-    suite.check(wc_test::drain(group) == 4, "three runs plus terminal self-release were processed");
-    suite.check(runs == 3, "self-scheduling produced the requested run count");
-    suite.check(observed.valid(), "this_contract exposes a valid internal execution id");
-    suite.check(not contract.is_valid(), "self-release eventually invalidates the external handle");
-    suite.check(not bcpp::concurrency::this_contract::is_executing(), "this_contract context is cleared after work");
-}
-
-
-//=============================================================================
 void test_nested_execution_context(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
@@ -184,9 +155,11 @@ void test_nested_execution_context(wc_test::suite & suite)
     bcpp::concurrency::work_contract_id innerId;
     std::uint64_t innerRuns{};
 
+    suite.check(not bcpp::concurrency::this_contract::is_executing(), "no active contract before execution");
     auto outer = group.create_contract(
             [&]
             {
+                suite.check(bcpp::concurrency::this_contract::is_executing(), "the outer contract is active");
                 outerId = bcpp::concurrency::this_contract::get_id();
                 inner.schedule();
                 suite.check(group.execute_next_contract(), "work can synchronously execute another pending contract");
@@ -341,7 +314,6 @@ int main()
     test_release_controls_callable_destruction(suite);
     test_destructor_release(suite);
     test_move_semantics(suite);
-    test_self_control_and_context(suite);
     test_nested_execution_context(suite);
     test_work_exception_paths(suite);
     test_release_exception_paths(suite);

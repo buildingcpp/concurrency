@@ -1,324 +1,175 @@
 # Signal Tree
 
-Signal Tree is a concurrent signal-selection data structure for fast, fair, idempotent wakeups when FIFO ordering is not the right abstraction.
-
-First commit is just to make the code available with benchmarks
-
-Complete READMEs are coming soon.
-
-Repository:
-
-https://github.com/buildingcpp/concurrency
-
-## Talks
-
-- [CppCon 2024: Work Contracts - Rethinking Task Based Concurrency & Parallelism for Low Latency C++](https://www.youtube.com/watch?v=oj-_vpZNMVw)
-- [CppCon 2025: Work Contracts in Action - Advancing High-performance, Low-latency Concurrency in C++](https://www.youtube.com/watch?v=5ghAa7B5bF0)
-- [C++Now 2026: Signal Trees - A Deep Dive into a High-Performance Alternative to Queue-Based Task Scheduling](../../../docs/signal_tree/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)
-
-[Tests and benchmarks](TESTING.md) · [Scheduling locality study](../../../research/scheduling_locality/README.md)
-
-# Signal Tree Size and Capacity
-
-`signal_tree<N>` controls the depth and natural capacity of one physical Signal Tree. The default spelling `bcpp::concurrency::signal_tree tree;` deduces `signal_tree<1>`, and `bcpp::concurrency::signal_set signals{capacity};` deduces `signal_set<1>`, which is the balanced default. `signal_tree<0>` is a single 64-bit leaf node and is useful for small or heavily sharded workloads. Larger `N` values create larger single-tree fairness domains, reducing the need for sharding but increasing the amount of tree state involved in selection.
-
-The measurements below are for one tree at its natural capacity. They do not include over-provisioning, `signal_set` vector overhead, benchmark storage, or user payloads. Unaligned nodes assume one 64-bit atomic word per node. Cache-line-aligned nodes assume one 64-byte aligned tree node.
-
-| Tree Size | Capacity | Bits / Signal<br>[unaligned] | Bits / Signal<br>[cache-line aligned] |
-|---:|---:|---:|---:|
-| `signal_tree<0>` | 64 | 1.000 | 8.000 |
-| `signal_tree<1>` | 512 | 1.125 | 9.000 |
-| `signal_tree<2>` | 2,048 | 1.156 | 9.250 |
-| `signal_tree<3>` | 8,192 | 1.164 | 9.312 |
-| `signal_tree<4>` | 32,768 | 1.166 | 9.328 |
-| `signal_tree<5>` | 131,072 | 1.167 | 9.332 |
-| `signal_tree<6>` | 262,144 | 1.167 | 9.334 |
-| `signal_tree<7>` | 524,288 | 1.167 | 9.335 |
-| `signal_tree<8>` | 1,048,576 | 1.167 | 9.335 |
-
-
-# Basic Usage
-
-Signal Tree is a concurrent readiness set. It is useful when work is identified by a stable signal id, setting the same signal more than once should not enqueue duplicates, and consumers only need to select some ready signal rather than the oldest ready signal.
-
-Signal Tree does not store payloads. The usual pattern is that a `signal_id` indexes work stored somewhere else.
-
-## Header
+Signal Tree tracks readiness by ID. A producer sets a bit. A consumer
+selects and clears one bit, then uses the ID to find the work. The application
+stores the data and decides whether to raise the ID again.
 
 ```cpp
 #include <library/signal_tree.h>
-```
+#include <cassert>
 
-Use `signal_set` for the normal public API. It gives you a flat signal-id space and internally shards across one or more `signal_tree` instances.
-
-## Create a signal set
-
-```cpp
-bcpp::concurrency::signal_set signals{1024};
-```
-
-This uses the balanced default tree size, equivalent to `signal_set<1>`. The requested capacity is rounded up internally to a whole number of physical trees.
-
-## Signal ids
-
-A `signal_id` is the handle used to identify a signal.
-
-```cpp
-auto readyA = bcpp::concurrency::signal_id{17};
-auto readyB = bcpp::concurrency::signal_id{42};
-```
-
-A signal id is only meaningful inside the signal set it belongs to. User code normally stores the id with the work object, contract, actor, mailbox, connection, or scheduler lane it represents.
-
-## Set a signal
-
-```cpp
-signals.set(readyA);
-signals.set(readyB);
-```
-
-Setting is idempotent. If a signal is already set, setting it again does not create another copy of the signal. This is the main semantic difference from a queue.
-
-`set()` returns `true` only when the call changed the signal from clear to set.
-
-```cpp
-if (signals.set(readyA))
+int main()
 {
-    // readyA transitioned from clear to set
+    using namespace bcpp::concurrency;
+    signal_set signals{1024};
+    signal_id hint{0};
+    signal_id inbox{17};
+
+    auto first = signals.set(inbox);
+    auto second = signals.set(inbox);
+    auto selected = signals.select(hint);
+    auto next = signals.select(hint);
+
+    assert(first && !second);
+    assert(selected == inbox && !next.valid());
 }
 ```
 
-## Select a signal
+`signal_set::set(id)` returns true when it changes a clear bit to one.
+Duplicates and invalid or out-of-range IDs return false. After selection
+clears the bit, another producer can raise the ID while the consumer is
+still working. Use [Work Contract](../work_contract/INTRODUCTION.md) when
+invocations of the same activity must be serialized.
 
-Selection clears one ready signal and returns its id.
+## Publication and reservation
 
-```cpp
-auto hint = bcpp::concurrency::signal_id{0};
+**The root counts available selections. The leaf identifies the signal.**
+Each physical tree has its own root. In a [multi-level tree](signal_tree.h)
+the two operations travel in opposite directions.
 
-if (auto selected = signals.select(hint); selected.valid())
-{
-    // selected was ready and has now been cleared
-    // hint has been updated for the next select call
-}
+- `set(id)` changes a leaf bit from zero to one, then increments a counter
+  at each level on the way up. **Only the root increment adds a selection
+  to the tree.** A duplicate encounters the bit already set and adds nothing,
+  even while the first call is still on its way to the root.
+- `select(hint)` decrements a root counter to reserve one selection in
+  that subtree. The reservation immediately removes one available selection.
+  The selector chooses the ID when it clears a bit at the leaf.
+
+`tree.empty()` returns true when the root has no unreserved work. A
+partial `set` alone cannot make an empty tree nonempty.
+
+A selector that can already reach the leaf may take a partially published
+bit. Consider IDs 0 and 1 in the same leaf and a starting hint of 0.
+
+| Operation | Available selections | Bits set in the leaf |
+|---|---:|---|
+| `set(1)` completes | 1 | 1 |
+| A reserves the last selection and pauses | 0 | 1 |
+| `set(0)` writes the leaf bit and pauses | 0 | 0, 1 |
+| B selects and returns invalid | 0 | 0, 1 |
+| A follows its reserved path and takes 0 | 0 | 1 |
+| `set(0)` reaches the root | 1 | 1 |
+| The next selector takes 1 | 0 | — |
+
+The root increment accounts for the remaining selection even though A
+already took 0. The following balance holds across the steps above.
+
+```text
+number of set leaf bits = sum of root counters
+                        + publications between leaf and root
+                        + reservations between root and leaf
 ```
 
-The `hint` is caller-owned state. Keep one hint per selecting thread or per selector context. Reusing the hint improves locality and fairness behavior. Do not treat the hint as a selected signal; it is only a search position for the next call.
+At depth zero the leaf is the root. A successful update changes the bit
+and availability together. At any depth, repeated `signal_set::select` calls
+drain a stable population exactly once per ID. Under concurrency, an
+invalid poll means the scan claimed nothing. It provides no snapshot of
+all trees or individual leaf bits.
 
-## Selection contract
+### Publication ordering
 
-The fundamental selection guarantee is availability:
+The producer's leaf `fetch_or` uses release ordering. The consumer's
+successful `fetch_and` uses acquire-release ordering on that same word.
+Intervening modifications are atomic read-modify-write operations, preserving
+the release sequence. Writes sequenced before raising a bit are visible to
+the consumer that clears it. The application still controls concurrent
+payload access and lifetime.
 
-> If any signal remains raised in a `signal_tree` or `signal_set`, `select()` shall
-> return a valid signal. It shall return an invalid signal only when no raised
-> signal remains available for selection.
+## Selection order
 
-For a stable set of raised signals, a successful call clears and returns exactly
-one signal. Repeated calls must drain every raised signal without duplication or
-omission. An empty selection returns an invalid signal and invalidates the hint
-for both `signal_tree` and `signal_set`.
+Pass a `signal_id` by reference to `signal_set::select`. Reuse the updated
+hint for the next call on that set. A miss invalidates it. Invalid and
+out-of-range hints start at zero.
 
-With the default selector, traversal begins at the supplied hint. The hinted
-signal is selected when it is raised; otherwise selection proceeds toward the
-next available signal and wraps when necessary. An invalid or out-of-range hint
-starts traversal from signal zero.
+- `signal_set<0>` scans in circular numeric order for a stable population.
+  It revisits the starting leaf if the scan began partway through it.
+- At greater depths [the default selector](fairness_selector.h) prefers
+  nonempty halves along the hinted path. With 0 and 128 ready, hint 64
+  favors the half containing 0–127, so 0 wins. Once a selector reserves
+  a child, it finishes there even if it has to wrap.
+- [`densest_child_selector`](densest_child_selector.h) recursively chooses
+  the half with the larger total, breaking ties to the left. With child
+  counts `[2,2,0,0,3,0,0,0]` it chooses child 0. Include
+  `<library/signal_tree/densest_child_selector.h>` to use this policy.
 
-For `signal_tree<0>`, this is exact circular numeric ordering. With signals `3`
-and `5` raised:
+The [selector tests](../../test/signal_tree/signal_tree_test.cpp) cover both
+examples. Neither policy guarantees equal service for activities that
+move between IDs.
 
-| Initial hint | Selection order |
-|---:|---:|
-| `2` or `3` | `3`, then `5` |
-| `4` or `5` | `5`, then `3` |
-| `62` | `3`, then `5` |
+## Capacity and storage
 
-In the final case, selecting `3` updates the hint to `5`; the known next signal
-must not be discarded during wraparound.
+`signal_set signals{n}` defaults to depth 1. It rounds up to whole trees,
+with a minimum of one. Valid IDs run from zero through `signals.max()`.
+Each node holds a 64-bit atomic aligned to 64 bytes.
 
-Larger trees use parent counters containing the sum of raised signals in each
-child. Selection reserves a path by decrementing those counters while descending
-the tree. After making that reservation, selection must consume a signal from the
-reserved child to preserve the parent/child sum invariant. If the forward portion
-of that child contains no raised signal, selection may move backward within the
-child rather than abandon the reservation. This is the permitted exception to
-strict forward traversal for `signal_tree<1>` and larger.
+| Depth | IDs per tree | Bytes per ID at full capacity |
+|---:|---:|---:|
+| 0 | 64 | 1.000 |
+| 1 | 512 | 1.125 |
+| 2 | 2,048 | 1.156 |
+| 3 | 8,192 | 1.164 |
+| 4 | 32,768 | 1.166 |
+| 5 | 131,072 | 1.167 |
+| 6 | 262,144 | 1.167 |
+| 7 | 524,288 | 1.167 |
+| 8 | 1,048,576 | 1.167 |
 
-`signal_set` extends the same guarantee across every physical tree. Empty trees,
-shard boundaries, and wraparound must not cause an invalid result while another
-tree contains a raised signal. A depth-zero set retains exact circular numeric
-ordering across its shards. Sets using larger trees retain the permitted backward
-selection within a reserved child.
+These figures count tree nodes only. Shallow trees shorten the path to a
+leaf. Deeper trees let an empty-root check skip more IDs.
 
-On success, the updated hint is the preferred starting position for the next
-call. It is continuation state, not a promise that the hinted signal is currently
-raised. Alternative selectors may replace the default hint-order preference, but
-they do not weaken the availability, single-consumption, or parent/child sum
-guarantees.
+Direct use of `signal_tree tree;` deduces `signal_tree<default_signal_tree_traits>`.
+Supply in-range IDs to `tree.set()`. A standalone leaf with
+`signal_tree_traits<0, signal_tree_wrap_policy::no_wrap>` can miss when
+all ready IDs precede the hint.
 
-Concurrent setters may publish signals while selection is traversing, and other
-selectors may consume them. No snapshot ordering is promised in that case. In
-particular, a selector may return invalid if another selector consumes the final
-raised signal before it can be claimed. A successfully reserved selection must
-still complete without losing or duplicating a signal.
+| Direct tree call | Result | `transition_` |
+|---|---|---|
+| `tree.set(id)` | `setSuccessful_` is true for a newly raised bit | `set_transition::transitioned_from_empty` when the root goes from zero to one available signal |
+| `tree.select(hint)` | `signal_` is the selected ID or invalid on a miss | `select_transition::transitioned_to_empty` when the selector reserves the last available signal |
 
-An optional strict-forward traversal is recorded as future work in
-[FUTURE_WORK.md](FUTURE_WORK.md). It is not part of the current selection
-contract.
+All other cases, including duplicates and misses, report `none`. The
+transition describes what the call did at the root. Another thread can
+change the root before the call returns.
 
-## Blocking selection
+## Waiting and shared storage
 
-Blocking selection is enabled at compile time:
+`signal_set<1, bcpp::synchronization_mode::blocking>` adds
+`select(hint, timeout)`. It tries immediately. A positive timeout allows
+waiting and retries until the deadline or `stop()`. A nonpositive timeout
+makes one attempt. Ordinary `select(hint)` always polls.
 
-```cpp
-using blocking_signal_set =
-        bcpp::concurrency::signal_set<1, bcpp::synchronization_mode::blocking>;
+[`non_empty_tree_count()`](blocking_state.h) counts physical trees with
+available work. A tree with one available selection and a tree with 50
+each contribute one. The set updates this wakeup count after the tree
+operation, so it can lag the roots. A positive count can cause retries
+until the deadline even when all work is reserved.
 
-blocking_signal_set signals{1024};
-auto hint = bcpp::concurrency::signal_id{0};
-auto selected = signals.select(hint, std::chrono::milliseconds{10});
-```
-
-The duration overload first performs an ordinary immediate selection. If no
-signal is available, it waits until a signal becomes available, the timeout
-expires, or `stop()` interrupts the wait. A timeout of zero performs exactly one
-immediate selection attempt and never waits. Ordinary `select(hint)` remains
-immediate even on a blocking signal set or tree.
-
-### Stop contract
-
-`stop()` is a terminal state for waiting, not for signaling or selection. It
-wakes calls currently blocked in timed selection. A blocked call that observes
-the stopped state returns an invalid signal. Future timed selections still make
-their initial immediate selection attempt, but return invalid instead of waiting
-when that attempt finds no signal.
-
-Stopping does not clear raised signals. `set()`, ordinary immediate `select()`,
-and `try_select()` on a blocking `signal_tree` remain usable after stopping. A
-ready signal may therefore still be selected after `stop()`. If `stop()`,
-`set()`, and selection race, a timed selector may either return a signal or
-return invalid while a signal remains raised; `stop()` does not impose ordering
-on concurrent signal operations.
-
-Stopping is permanent and may be requested more than once. There is no restart
-operation. Before destroying a blocking signal set or tree, the owner must call
-`stop()` and join or otherwise synchronize with every thread that could still be
-executing a timed selection. Destruction while another thread is using the
-object is unsupported.
+`stop()` permanently disables waiting and wakes waiters. Ready signals
+remain selectable. A racing select can return a signal or observe stop
+and return invalid. Stop and join waiters before destroying the set.
 
 ### External storage
 
-Supply a nonempty span of live trees. Keep the storage alive until all
-users have finished. All writers and selectors on a blocking set must
-share its wakeup state.
+Supply a nonempty span of live trees and keep it alive through the last
+operation. For blocking sets, all participants must share the wakeup state.
 
 - **Process-private.** Trees may already hold signals. Finish all pending
   operations and give the [constructor](signal_set.h) exclusive access to
   the span. It checks each root once and counts each nonempty tree once.
   After attachment, publish and select through that same blocking set.
-- **Process-shared.** Construct the trees and one `shared_state_type` in
-  shared memory. Every process attaches to those same objects. Preserve
-  the live count when another process joins. See the
+- **Process-shared.** Start with empty trees and a fresh `shared_state_type`
+  in shared memory. Each process attaches to the same objects. Attaching
+  leaves the shared count unchanged. See the
   [fork example](../../test/signal_tree/process_shared_signal_set_test.cpp).
 
-## Typical worker loop
-
-```cpp
-void worker(bcpp::concurrency::signal_set & signals)
-{
-    auto hint = bcpp::concurrency::signal_id{0};
-
-    while (running)
-    {
-        auto signal = signals.select(hint);
-
-        if (!signal.valid())
-        {
-            // No ready signal was found.
-            // Sleep, yield, poll another source, or exit depending on your scheduler.
-            continue;
-        }
-
-        service_work_for(signal);
-    }
-}
-```
-
-If selected work remains ready after being serviced, set the signal again:
-
-```cpp
-if (work_still_ready(signal))
-{
-    signals.set(signal);
-}
-```
-
-## Mapping signals to work
-
-A common pattern is to store work objects in a vector or table and use the signal id as the index.
-
-```cpp
-std::vector<execution_context> executionContext;
-bcpp::concurrency::signal_set signals{executionContext.size()};
-
-void make_ready(std::size_t i)
-{
-    signals.set(bcpp::concurrency::signal_id{i});
-}
-
-void service(bcpp::concurrency::signal_id id)
-{
-    auto index = static_cast<bcpp::concurrency::signal_id::value_type>(id);
-    executionContext[index].run();
-}
-```
-
-## Direct `signal_tree`
-
-Most code should use `signal_set`. Direct `signal_tree` use is for lower-level or heavily tuned cases.
-
-```cpp
-bcpp::concurrency::signal_tree tree;        // deduces signal_tree<1>
-auto hint = bcpp::concurrency::signal_id{0};
-
-tree.set(bcpp::concurrency::signal_id{7});
-
-auto selected = tree.select(hint);
-```
-
-Unlike `signal_set`, direct `signal_tree` is a lower-level object with a fixed natural capacity. Bad ids are a precondition violation. Use `signal_set` unless you have a specific reason to manage tree capacity yourself.
-
-## Tree size
-
-The default spelling:
-
-```cpp
-bcpp::concurrency::signal_tree tree;
-bcpp::concurrency::signal_set signals{capacity};
-```
-
-uses the balanced default tree size, equivalent to `<1>`.
-
-Explicit tree sizes are available:
-
-```cpp
-bcpp::concurrency::signal_set<0> tiny_or_heavily_sharded{capacity};
-bcpp::concurrency::signal_set<1> balanced_default{capacity};
-bcpp::concurrency::signal_set<4> larger_single_tree_domains{capacity};
-```
-
-`<0>` is a single 64-bit leaf tree. Larger values create larger physical trees and larger single-tree fairness domains.
-
-## Selector policy
-
-`select()` is policy-based. The default selector is the fairness selector.
-
-```cpp
-auto selected = signals.select(hint);
-```
-
-Other selectors can be supplied when appropriate:
-
-```cpp
-auto selected = signals.select<bcpp::concurrency::densest_child_selector>(hint);
-```
-
-Most users should start with the default selector. Alternative selectors are intended for specialized placement, benchmarking, or future policy-specific scheduling behavior.
+[Tests and benchmarks](TESTING.md) · [Open design questions](FUTURE_WORK.md)

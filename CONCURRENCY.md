@@ -1,26 +1,21 @@
-# Building C++ Concurrency
+# From a message to a worker
 
-The `bcpp::concurrency` namespace contains two related C++20 libraries. Signal
-Tree provides concurrent signal selection; Work Contract uses it to schedule
-persistent activities on application-owned worker threads.
+Consider a server with an inbox per connection. The inbox owns message order
+and lifetime. Consumers can choose which connection to service next without
+reordering messages within a connection.
 
-| Library | Header | CMake target | Documentation |
-|---|---|---|---|
-| Signal Tree | `<library/signal_tree.h>` | `bcpp::signal_tree` | [Guide](src/library/signal_tree/README.md), [testing](src/library/signal_tree/TESTING.md), [future work](src/library/signal_tree/FUTURE_WORK.md) |
-| Work Contract | `<library/work_contract.h>` | `bcpp::work_contract` | [Introduction](src/library/work_contract/INTRODUCTION.md), [concurrency model](src/library/work_contract/CONCURRENCY.md), [testing](src/library/work_contract/TESTING.md) |
-| Complete namespace | `<library/concurrency.h>` | `bcpp::concurrency` | Includes both libraries |
+| Operation | Responsibility |
+|---|---|
+| Enqueue a message, then schedule the connection | Application |
+| Record a pending invocation, even if the callback is running | [Work Contract](src/library/work_contract/INTRODUCTION.md) |
+| Choose a ready ID on a worker's request | [Signal Tree](src/library/signal_tree/README.md#publication-and-reservation) |
+| Run the callback without overlap on that contract | [Work Contract state transitions](src/library/work_contract/CONCURRENCY.md) |
+| Drain the inbox or reschedule after a bounded batch | Application |
 
-`bcpp::work_contract` links `bcpp::signal_tree` publicly, so consumers of Work
-Contract receive its Signal Tree dependency automatically. `bcpp::concurrency`
-links the complete target graph.
-
-## Build and test
-
-```bash
-cmake -S . -B build
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-```
+A bare Signal Tree is sufficient when the application already controls
+execution. Clearing a bit allows another producer to raise it immediately.
+Work Contract adds the rule that a request arriving during execution becomes
+eligible only after the current invocation finishes.
 
 ## Benchmarks
 
@@ -39,3 +34,9 @@ another tree. Enable `CONCURRENCY_BUILD_LOCALITY` to build it.
 The Signal Tree driver requests CPUs 16–31 for its threads. Check the CPU
 list in the driver against the test machine. The [workloads](src/library/signal_tree/TESTING.md#benchmarks)
 determine which locality and fairness conclusions the measurements support.
+
+## Talks
+
+- [Signal Trees, C++Now 2026](https://youtu.be/ZRd_XN3LGxo) · [Slides](docs/signal_tree/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)
+- [Work Contracts in Action, CppCon 2025](https://youtu.be/5ghAa7B5bF0)
+- [Work Contracts, CppCon 2024](https://youtu.be/oj-_vpZNMVw)

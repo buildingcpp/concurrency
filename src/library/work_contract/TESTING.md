@@ -1,39 +1,21 @@
-# Work Contract test guide
+# Work Contract tests
 
-The Work Contract suite is enabled by default when this repository is the
-top-level project:
+Follow the [build instructions](../../../README.md#build-and-test).
+`WORK_CONTRACT_BUILD_TESTS` defaults to `ON` for a top-level build.
 
-```bash
-cmake -S . -B build -DWORK_CONTRACT_BUILD_TESTS=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-```
-
-## Active suites
-
-| Suite | Primary coverage |
+| Test source | What it checks |
 |---|---|
-| `work_contract_test` | Multi-worker exact execution counts, slot recycling, stale handles, handles outliving groups, release and exception handlers. |
-| `generation_test` | Generation preservation, deterministic ABA prevention, and high-churn concurrent stale-handle replay. |
-| `api_test` | Type traits, callable constraints, ids, hashing, empty handles, capacity rounding, pool exhaustion, creation exception safety, initial scheduling, and basic execution results. |
-| `lifecycle_test` | Schedule coalescing, persistent callable state, asynchronous capture destruction, release precedence/idempotence, move semantics, self-control, nested TLS context, and exception paths. |
-| `concurrency_api_test` | Concurrent creation, schedule coalescence, schedule/release during execution, multi-worker release processing, group isolation, per-thread execution context, and explicit hints. |
-| `blocking_test` | Indefinite waits, named and zero-timeout tries, bounded timeouts, wake-on-schedule, hint overloads, stop wakeups, invalidation, release, and multiple blocking workers. |
-| `introduction_example_test` | Compiled executable form of the guide's first complete example, preventing introductory code drift. |
+| [Introduction](../../test/introduction_example_test.cpp) | Three invocations and a separate release action |
+| [API](../../test/api_test.cpp) | Type constraints, execution modes, capacity, exhaustion and creation failures |
+| [Lifecycle](../../test/lifecycle_test.cpp) | Coalescing, release precedence, exception cleanup and nested execution |
+| [Generation](../../test/generation_test.cpp) | Slot reuse and stale scheduling during 500,000 one-shot invocations |
+| [Concurrent API](../../test/concurrency_api_test.cpp) | Concurrent creation, serialized callbacks, release during execution, hints and group isolation |
+| [Blocking](../../test/blocking_test.cpp) | Polling, deadlines, wakeups, stop and handle invalidation |
+| [Worker stress](../../test/work_contract_test.cpp) | Self-scheduling under contention, recycling and handles that outlive groups |
 
-The concurrency tests use bounded waits so a broken synchronization path reports
-a normal test failure instead of hanging indefinitely.
+Repeat the concurrency-sensitive cases from the repository root.
 
-## Useful stress runs
-
-Repeat every active suite to expose timing-sensitive failures:
-
-```bash
-ctest --test-dir build \
-    --repeat until-fail:20 \
-    --output-on-failure
+```sh
+ctest --test-dir build --repeat until-fail:20 --output-on-failure \
+    -R '^(work_contract|generation|concurrency_api|blocking)_test$'
 ```
-
-For sanitizer builds, keep benchmarks off and run the same CTest command with the
-compiler's AddressSanitizer/UndefinedBehaviorSanitizer or ThreadSanitizer flags.
-ThreadSanitizer and AddressSanitizer should be separate builds.

@@ -1,41 +1,26 @@
-// Executable form of the first complete example in
-// ../library/work_contract/INTRODUCTION.md.
-// Keeping it in CTest prevents the adoption path from drifting out of sync.
-
 #include <library/work_contract.h>
-
-#include <cstdint>
-#include <thread>
 
 
 int main()
 {
-    bcpp::concurrency::work_contract_group group({.capacity_ = 64});
-    std::uint64_t invocation = 0;
+    using namespace bcpp::concurrency;
+    work_contract_group group;
+    int count = 0;
 
-    auto heartbeat = group.create_contract(
-        [&]
-        {
-            ++invocation;
-
-            if (invocation < 3)
-                bcpp::concurrency::this_contract::schedule();
-            else
-                bcpp::concurrency::this_contract::release();
-        },
-        bcpp::concurrency::work_contract::initial_state::scheduled);
-
-    std::uint64_t executorActions{};
-    while (heartbeat.is_valid() && executorActions < 10)
+    auto heartbeat = group.create_contract([&]
     {
-        if (group.execute_next_contract())
-            ++executorActions;
+        if (++count < 3)
+            this_contract::schedule();
         else
-            std::this_thread::yield();
-    }
+            this_contract::release();
+    }, work_contract::initial_state::scheduled);
 
-    return not (
-        invocation == 3
-        && executorActions == 4
-        && not heartbeat.is_valid());
+    for (auto expected = 1; expected <= 3; ++expected)
+        if (not group.execute_next_contract() || count != expected || not heartbeat.is_valid())
+            return 1;
+
+    if (not group.execute_next_contract() || count != 3 || heartbeat.is_valid())
+        return 1;
+
+    return group.execute_next_contract() ? 1 : 0;
 }

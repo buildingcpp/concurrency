@@ -30,8 +30,6 @@ namespace bcpp::concurrency
 
 
     //==============================================================================
-    // declared at namespace scope, rather than nested, because neither depends on
-    // the subtree size.  that keeps the deduction guides below trivial.
     struct work_contract_group_configuration
     {
         std::uint64_t capacity_{default_work_contract_group_capacity};
@@ -39,11 +37,7 @@ namespace bcpp::concurrency
 
 
     //==============================================================================
-    // Lock-free work-contract group backed by signal_tree.  The concurrency model
-    // -- thread-safety of each call, the state-word invariants, the ABA/generation
-    // design, and the one memory-ordering dependency on signal_tree -- is written
-    // up in this library's CONCURRENCY.md.  The load-bearing methods are
-    // schedule, release, process_contract and erase_contract below.
+    // See CONCURRENCY.md for slot state transitions and handle lifetime.
     template <std::size_t signals_per_subtree = 512, synchronization_mode Mode = synchronization_mode::non_blocking>
     class work_contract_group :
         non_copyable,
@@ -228,8 +222,7 @@ namespace bcpp::concurrency
 
         std::atomic<bool>                               stopped_{false};
 
-        // the signal_set carries all of the cross subtree bias that the group used
-        // to compute by hand.  all that remains here is where this thread left off.
+        // Shared by groups of this specialization on the calling thread.
         static thread_local signal_id                   tlsHint_;
 
     }; // class work_contract_group
@@ -392,10 +385,6 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::e
 template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
 inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::execute_next_contract
 (
-    // select a set signal from the signal set (which clears it) and then process
-    // whatever the flags say is pending on the contract that it identifies.
-    // the hint is where this caller last left off.  it is carried by the caller so
-    // that a worker can own its own bias rather than share the thread local one.
     signal_id & hint
 )
 {
@@ -443,9 +432,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::t
     auto selected = sharedState_->signalSet_.select(hint);
     if ((not selected.valid()) && retryFromBeginning)
     {
-        // A traversal that begins inside a signal-tree leaf intentionally does
-        // not wrap within that leaf.  Complete the try from the beginning before
-        // reporting that no work is immediately available.
+        // A nonzero starting hint gets a second poll after a miss.
         hint = signal_id{0};
         selected = sharedState_->signalSet_.select(hint);
     }

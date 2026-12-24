@@ -3,6 +3,7 @@
 #include <library/work_contract/work_contract_group.h>
 
 #include <array>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -50,7 +51,7 @@ void test_concurrent_creation(wc_test::suite & suite)
     suite.check(handles.size() == group.capacity(), "concurrent creators allocate every available slot");
     for (auto & handle : handles)
         handle.schedule();
-    auto const processed = wc_test::drain(group);
+    auto processed = wc_test::drain(group);
     suite.check(processed == handles.size(), "every concurrently created handle owns an independently schedulable contract");
     suite.check(runs.load(std::memory_order_relaxed) == handles.size(), "concurrent creation never hands out a slot twice");
 }
@@ -100,7 +101,7 @@ void test_schedule_while_executing(wc_test::suite & suite)
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
     std::thread executor([&] { group.execute_next_contract(); });
-    auto const started = wc_test::eventually(
+    auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 2s);
 
     if (started)
@@ -115,6 +116,7 @@ void test_schedule_while_executing(wc_test::suite & suite)
                     });
         for (auto & scheduler : schedulers)
             scheduler.join();
+        suite.check(not group.execute_next_contract(), "the follow-up cannot run while the first call is active");
     }
 
     proceed.store(true, std::memory_order_release);
@@ -147,9 +149,9 @@ void test_release_while_executing(wc_test::suite & suite)
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
     std::thread executor([&] { group.execute_next_contract(); });
-    auto const started = wc_test::eventually(
+    auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 2s);
-    auto const accepted = started && contract.release();
+    auto accepted = started && contract.release();
     if (started)
         for (auto count = 0; count < 1'000; ++count)
             contract.schedule();
@@ -170,7 +172,7 @@ void test_release_while_executing(wc_test::suite & suite)
 void test_concurrent_release_processing(wc_test::suite & suite)
 {
     static constexpr auto contractCount = 512;
-    std::atomic<int> released{};
+    std::array<std::atomic<std::uint32_t>, contractCount> released{};
     std::atomic<bool> running{true};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = contractCount});
     std::vector<bcpp::concurrency::work_contract> contracts;
@@ -180,7 +182,7 @@ void test_concurrent_release_processing(wc_test::suite & suite)
     for (auto index = 0; index < contractCount; ++index)
         contracts.push_back(group.create_contract(
                 [] {},
-                [&] { released.fetch_add(1, std::memory_order_relaxed); }));
+                [&, index] { released[index].fetch_add(1, std::memory_order_relaxed); }));
 
     for (auto index = 0; index < 8; ++index)
         workers.emplace_back(
@@ -193,19 +195,16 @@ void test_concurrent_release_processing(wc_test::suite & suite)
     for (auto & contract : contracts)
         contract.release();
 
-    auto const completed = wc_test::eventually(
-            [&] { return released.load(std::memory_order_acquire) == contractCount; }, 5s);
+    auto completed = wc_test::eventually(
+            [&] { return std::all_of(contracts.begin(), contracts.end(),
+                    [](auto const & contract) { return not contract.is_valid(); }); }, 5s);
     running.store(false, std::memory_order_release);
     for (auto & worker : workers)
         worker.join();
 
-    auto allInvalid = true;
-    for (auto const & contract : contracts)
-        allInvalid &= not contract.is_valid();
-
-    suite.check(completed, "multiple executors process every concurrent release");
-    suite.check(released.load(std::memory_order_relaxed) == contractCount, "each release handler runs exactly once");
-    suite.check(allInvalid, "every concurrently released handle becomes stale");
+    suite.check(completed, "processing all releases invalidates every handle");
+    suite.check(std::all_of(released.begin(), released.end(), [](auto const & n) { return n.load() == 1; }),
+            "each release handler ran exactly once");
 }
 
 
@@ -255,7 +254,7 @@ void test_thread_local_context(wc_test::suite & suite)
 
     std::thread first([&] { group.execute_next_contract(); });
     std::thread second([&] { group.execute_next_contract(); });
-    auto const bothEntered = wc_test::eventually(
+    auto bothEntered = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire) == 2; }, 2s);
     proceed.store(true, std::memory_order_release);
     first.join();

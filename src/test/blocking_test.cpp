@@ -2,6 +2,8 @@
 
 #include <library/work_contract/work_contract_group.h>
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -30,12 +32,12 @@ void test_indefinite_wait_for_work(wc_test::suite & suite)
                 returned.store(true, std::memory_order_release);
             });
 
-    auto const started = wc_test::eventually(
+    auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 1s);
     std::this_thread::sleep_for(20ms);
-    auto const returnedBeforeSchedule = returned.load(std::memory_order_acquire);
+    auto returnedBeforeSchedule = returned.load(std::memory_order_acquire);
     contract.schedule();
-    auto const wokeForWork = wc_test::eventually(
+    auto wokeForWork = wc_test::eventually(
             [&] { return returned.load(std::memory_order_acquire); }, 2s);
     if (not wokeForWork)
         group.stop();
@@ -64,12 +66,12 @@ void test_stop_wakes_indefinite_wait(wc_test::suite & suite)
                 returned.store(true, std::memory_order_release);
             });
 
-    auto const started = wc_test::eventually(
+    auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 1s);
     std::this_thread::sleep_for(20ms);
-    auto const returnedBeforeStop = returned.load(std::memory_order_acquire);
+    auto returnedBeforeStop = returned.load(std::memory_order_acquire);
     group.stop();
-    auto const wokeForStop = wc_test::eventually(
+    auto wokeForStop = wc_test::eventually(
             [&] { return returned.load(std::memory_order_acquire); }, 2s);
     worker.join();
 
@@ -85,9 +87,9 @@ void test_timeout(wc_test::suite & suite)
 {
     bcpp::concurrency::blocking_work_contract_group<64> group({.capacity_ = 64});
 
-    auto const before = std::chrono::steady_clock::now();
-    auto const selected = group.execute_next_contract(30ms);
-    auto const elapsed = std::chrono::steady_clock::now() - before;
+    auto before = std::chrono::steady_clock::now();
+    auto selected = group.execute_next_contract(30ms);
+    auto elapsed = std::chrono::steady_clock::now() - before;
 
     suite.check(not selected, "a timed blocking execute reports no work on timeout");
     suite.check(elapsed >= 15ms, "an idle timed execute actually waits");
@@ -126,9 +128,9 @@ void test_pending_work_does_not_wait(wc_test::suite & suite)
             [&] { ++runs; },
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
-    auto const before = std::chrono::steady_clock::now();
-    auto const selected = group.execute_next_contract(2s);
-    auto const elapsed = std::chrono::steady_clock::now() - before;
+    auto before = std::chrono::steady_clock::now();
+    auto selected = group.execute_next_contract(2s);
+    auto elapsed = std::chrono::steady_clock::now() - before;
 
     suite.check(selected && runs == 1, "timed blocking execute consumes already-pending work");
     suite.check(elapsed < 500ms, "pending work bypasses the wait path");
@@ -151,7 +153,7 @@ void test_schedule_wakes_waiter(wc_test::suite & suite)
                 waiting.store(true, std::memory_order_release);
                 selected = group.execute_next_contract(2s);
             });
-    auto const started = wc_test::eventually(
+    auto started = wc_test::eventually(
             [&] { return waiting.load(std::memory_order_acquire); }, 1s);
     std::this_thread::sleep_for(20ms);
     contract.schedule();
@@ -195,25 +197,25 @@ void test_stop_wakes_all_waiters(wc_test::suite & suite)
                 [&]
                 {
                     entered.fetch_add(1, std::memory_order_release);
-                    auto const selected = group.execute_next_contract(10s);
+                    auto selected = group.execute_next_contract(10s);
                     if (selected)
                         anySelected.store(true, std::memory_order_relaxed);
                     returned.fetch_add(1, std::memory_order_release);
                 });
 
-    auto const allEntered = wc_test::eventually(
+    auto allEntered = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire) == workerCount; }, 2s);
     std::this_thread::sleep_for(20ms);
-    auto const before = std::chrono::steady_clock::now();
+    auto before = std::chrono::steady_clock::now();
     group.stop();
-    auto const allReturned = wc_test::eventually(
+    auto allReturned = wc_test::eventually(
             [&] { return returned.load(std::memory_order_acquire) == workerCount; }, 2s);
-    auto const elapsed = std::chrono::steady_clock::now() - before;
+    auto elapsed = std::chrono::steady_clock::now() - before;
 
     for (auto & worker : workers)
         worker.join();
 
-    suite.check(allEntered, "all blocking workers entered the wait");
+    suite.check(allEntered, "all blocking workers started");
     suite.check(allReturned, "stop wakes every blocking worker");
     suite.check(elapsed < 2s, "stop does not wait for the original timeout");
     suite.check(not anySelected.load(std::memory_order_relaxed), "a stop wakeup does not masquerade as work");
@@ -254,7 +256,7 @@ void test_multiple_blocking_workers(wc_test::suite & suite)
 {
     static constexpr auto contractCount = 256;
     bcpp::concurrency::blocking_work_contract_group<64> group({.capacity_ = contractCount});
-    std::atomic<int> runs{};
+    std::array<std::atomic<std::uint32_t>, contractCount> runs{};
     std::atomic<bool> running{true};
     std::vector<bcpp::concurrency::work_contract> contracts;
     std::vector<std::thread> workers;
@@ -262,7 +264,7 @@ void test_multiple_blocking_workers(wc_test::suite & suite)
 
     for (auto index = 0; index < contractCount; ++index)
         contracts.push_back(group.create_contract(
-                [&] { runs.fetch_add(1, std::memory_order_relaxed); }));
+                [&, index] { runs[index].fetch_add(1, std::memory_order_relaxed); }));
 
     for (auto index = 0; index < 6; ++index)
         workers.emplace_back(
@@ -276,15 +278,16 @@ void test_multiple_blocking_workers(wc_test::suite & suite)
     for (auto & contract : contracts)
         contract.schedule();
 
-    auto const completed = wc_test::eventually(
-            [&] { return runs.load(std::memory_order_acquire) == contractCount; }, 5s);
+    auto completed = wc_test::eventually(
+            [&] { return std::all_of(runs.begin(), runs.end(),
+                    [](auto const & n) { return n.load() != 0; }); }, 5s);
     running.store(false, std::memory_order_release);
-    group.stop();
     for (auto & worker : workers)
         worker.join();
 
     suite.check(completed, "multiple blocking workers process all scheduled contracts");
-    suite.check(runs.load(std::memory_order_relaxed) == contractCount, "blocking workers execute each signal exactly once");
+    suite.check(std::all_of(runs.begin(), runs.end(), [](auto const & n) { return n.load() == 1; }),
+            "blocking workers execute each contract exactly once");
 }
 
 

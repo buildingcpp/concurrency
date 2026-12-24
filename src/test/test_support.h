@@ -1,7 +1,7 @@
 #pragma once
 
 #include <chrono>
-#include <exception>
+#include <cstddef>
 #include <iostream>
 #include <string_view>
 #include <thread>
@@ -13,9 +13,9 @@ namespace wc_test
     class suite
     {
     public:
-        explicit suite(std::string_view name) : name_(name)
+        explicit suite(std::string_view name)
         {
-            std::cout << name_ << "\n";
+            std::cout << name << "\n";
         }
 
         void check(bool condition, std::string_view description)
@@ -51,15 +51,14 @@ namespace wc_test
         }
 
     private:
-        std::string_view    name_;
-        int                 failures_{};
+        int failures_{};
     };
 
 
     template <typename Predicate, typename Rep, typename Period>
     bool eventually(Predicate && predicate, std::chrono::duration<Rep, Period> timeout)
     {
-        auto const deadline = std::chrono::steady_clock::now() + timeout;
+        auto deadline = std::chrono::steady_clock::now() + timeout;
         while (not predicate())
         {
             if (std::chrono::steady_clock::now() >= deadline)

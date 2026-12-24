@@ -1,37 +1,20 @@
-# Signal Tree test guide
+# Signal Tree tests
 
-The Signal Tree suite is enabled by default when this repository is the
-top-level project:
+Follow the [build instructions](../../../README.md#build-and-test).
+`SIGNAL_TREE_BUILD_TESTS` defaults to `ON` for a top-level build.
 
-```bash
-cmake -S . -B build -DSIGNAL_TREE_BUILD_TESTS=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-```
-
-## Active suites
-
-| Suite | Primary coverage |
+| Test source | What it checks |
 |---|---|
-| `signal_tree_test` | Tree layout, traits, selection, setting, and compile-time structure. |
-| `signal_set_test` | Sharding, hint traversal, capacity, wraparound, and invalid signals. |
-| `blocking_signal_set_test` | Preloaded trees, blocking selection, try selection, timeouts, stop, and concurrent wakeups. |
-| `selection_contract_test` | The complete tree/set selection contract across selectors, hints, and shards. |
-| `signal_tree_concurrency_test` | Concurrent set/select behavior and publication under repeated contention. |
+| [Tree](../../test/signal_tree/signal_tree_test.cpp) | Layout, root transitions, hinted selection, density ties and no-wrap misses |
+| [Set](../../test/signal_tree/signal_set_test.cpp) | Sharding, circular scans, invalid IDs and hints |
+| [Selection contract](../../test/signal_tree/selection_contract_test.cpp) | Draining stable populations across policies and hints |
+| [Concurrency](../../test/signal_tree/signal_tree_concurrency_test.cpp) | One root transition per fill or drain, duplicate publication, exclusive selection and payload visibility |
+| [Blocking](../../test/signal_tree/blocking_signal_set_test.cpp) | Preloaded trees, wakeups, stop and deadlines while the final root count is reserved |
+| [Process sharing](../../test/signal_tree/process_shared_signal_set_test.cpp) | A child receives a signal published by its parent through shared memory |
 
-The concurrency tests use bounded waits so a broken synchronization path reports
-a normal test failure instead of hanging indefinitely.
-
-## Useful stress runs
-
-```bash
-ctest --test-dir build \
-    --repeat until-fail:20 \
-    --output-on-failure
+```sh
+ctest --test-dir build --repeat until-fail:20 --output-on-failure -R 'signal_|selection_contract'
 ```
-
-Use separate ThreadSanitizer and AddressSanitizer/UndefinedBehaviorSanitizer
-builds, with benchmarks disabled.
 
 ## Benchmarks
 
