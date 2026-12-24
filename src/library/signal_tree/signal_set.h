@@ -52,10 +52,10 @@ namespace bcpp::concurrency
 
         bool set(signal_id) noexcept;
 
-        template <typename Selector = fairness_selector>
+        template <selector_concept<tree_depth> Selector = fairness_selector>
         signal_id select(signal_id & hint) noexcept;
 
-        template <typename Selector = fairness_selector, typename Rep, typename Period>
+        template <selector_concept<tree_depth> Selector = fairness_selector, typename Rep, typename Period>
         signal_id select(signal_id & hint, std::chrono::duration<Rep, Period> timeout) requires (blocking);
 
         void stop() noexcept requires (blocking);
@@ -159,7 +159,7 @@ inline bool bcpp::concurrency::signal_set<tree_depth, mode, sharing>::set
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-template <typename Selector>
+template <bcpp::concurrency::selector_concept<tree_depth> Selector>
 inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mode, sharing>::select
 (
     signal_id & hint
@@ -209,7 +209,7 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
 
 //==============================================================================
 template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-template <typename Selector, typename Rep, typename Period>
+template <bcpp::concurrency::selector_concept<tree_depth> Selector, typename Rep, typename Period>
 inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mode, sharing>::select
 (
     signal_id & hint,

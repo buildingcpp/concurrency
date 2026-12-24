@@ -106,6 +106,19 @@ The [selector tests](../../test/signal_tree/signal_tree_test.cpp) cover both
 examples. Neither policy guarantees equal service for activities that
 move between IDs.
 
+### Custom selectors
+
+`select<Policy>(hint)` calls the policy at each branch. Return the index
+of a child with a nonzero count in the supplied counter word. Choosing
+an empty child can borrow from a neighboring counter during subtraction.
+
+The [selector concept](selector_concept.h) checks the operations used at
+the requested depth, including their `noexcept` guarantees. When the
+[root check](validation/selector.h) can run at compile time, it tries
+every nonempty combination of children with one signal per occupied
+child and a hint at the start of each child. The policy must also handle
+larger counts, other hints and any state it carries down the tree.
+
 ## Capacity and storage
 
 `signal_set signals{n}` defaults to depth 1. It rounds up to whole trees,

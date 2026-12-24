@@ -1,6 +1,7 @@
 #pragma once
 
 #include "./node_traits.h"
+#include "./validation/selector.h"
 
 #include <concepts>
 #include <cstddef>
@@ -12,12 +13,18 @@ namespace bcpp::concurrency
 {
 
     //==============================================================================
-    template <typename Selector>
-    concept selector_concept = requires(Selector selector, std::uint64_t hint, std::uint64_t counters)
+    template <typename Selector, std::size_t Depth = 1>
+    concept selector_concept = requires (Selector & selector)
     {
-        Selector{std::integral_constant<std::size_t, node_traits<1>::node_capacity>{}};
-        { selector.mask_ } -> std::convertible_to<std::uint64_t>;
-        { selector.select(node_traits<1>{}, hint, counters) } -> std::same_as<std::size_t>;
-    };
+        { Selector{std::integral_constant<std::size_t, node_traits<Depth>::node_capacity>{}} } noexcept;
+        { static_cast<std::uint64_t>(selector.mask_) } noexcept;
+    }
+    && (Depth == 0 || requires (Selector & selector, Selector & other)
+    {
+        { Selector(selector) } noexcept;
+        { selector = other } noexcept;
+        requires compile_time_validation::supports_branch_levels<Selector, Depth>();
+        requires compile_time_validation::validate_root_selection<Selector, Depth>();
+    });
 
 } // namespace bcpp::concurrency
