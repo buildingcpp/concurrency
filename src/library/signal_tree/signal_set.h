@@ -221,6 +221,9 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     {
         if (auto selected = select<Selector>(hint); selected.valid())
             return selected;
+        // A reservation can keep the wait predicate true after the last signal is claimed.
+        if (std::chrono::steady_clock::now() >= deadline)
+            return {};
         if (not blockingState_.wait_until(deadline))
             return {};
     }

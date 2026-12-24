@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <latch>
+#include <semaphore>
 #include <thread>
 #include <vector>
 
@@ -181,6 +182,58 @@ namespace
         test_support::require(not selected.valid(), "timed select must return invalid on timeout");
         test_support::require(elapsed >= timeout / 2, "timed select must not return immediately");
         test_support::require(elapsed < 1s, "timed select must not substantially exceed its timeout");
+    }
+
+
+    struct pause_after_root_reservation : bcpp::concurrency::fairness_selector
+    {
+        using fairness_selector::fairness_selector;
+
+        static inline std::binary_semaphore reserved{0};
+        static inline std::binary_semaphore resume{0};
+
+        template <bcpp::concurrency::branch_node_traits_concept Traits>
+        std::size_t select(Traits traits, std::uint64_t hint, std::uint64_t counters) noexcept
+        {
+            // A depth-two tree reaches level one after claiming the root count.
+            if constexpr (Traits::level == 1)
+            {
+                reserved.release();
+                // Let the test finish even if the other selector never times out.
+                static_cast<void>(resume.try_acquire_for(2s));
+            }
+            return fairness_selector::select(traits, hint, counters);
+        }
+    };
+
+
+    void timed_select_expires_during_reservation(auto & signals)
+    {
+        using selector = pause_after_root_reservation;
+        auto const ready = bcpp::concurrency::signal_id{7};
+        test_support::require(signals.set(ready), "the only signal must be publishable");
+
+        bcpp::concurrency::signal_id claimed;
+        std::jthread owner([&]
+        {
+            auto hint = bcpp::concurrency::signal_id{0};
+            claimed = signals.template select<selector>(hint);
+        });
+
+        test_support::require(selector::reserved.try_acquire_for(2s), "first selector must reserve the root");
+        auto hint = bcpp::concurrency::signal_id{0};
+        auto const started = std::chrono::steady_clock::now();
+        auto const selected = signals.select(hint, 5ms);
+        auto const elapsed = std::chrono::steady_clock::now() - started;
+        auto const stillReserved = signals.non_empty_tree_count() == 1;
+        selector::resume.release();
+        owner.join();
+
+        test_support::require(stillReserved, "timeout must not depend on the first selector finishing");
+        test_support::require(not selected.valid() && not hint.valid() && elapsed >= 5ms,
+                "second selector must time out with an invalid signal and hint");
+        test_support::require(claimed == ready && signals.non_empty_tree_count() == 0,
+                "first selector must consume the reserved signal and balance the count");
     }
 
 
@@ -364,6 +417,19 @@ int main()
         test_support::run("signal_set<2> physical-tree count",
                 non_empty_tree_count_tracks_physical_trees<2>);
         test_support::run("timed select timeout", timed_select_honors_timeout);
+        test_support::run("private timed select during a reservation", []
+        {
+            blocking_signal_set<2> signals{64};
+            timed_select_expires_during_reservation(signals);
+        });
+        test_support::run("shared timed select during a reservation", []
+        {
+            using shared_set = bcpp::concurrency::shared_signal_set<2, bcpp::synchronization_mode::blocking>;
+            std::array<shared_set::tree_type, 1> trees;
+            shared_set::shared_state_type state;
+            shared_set signals{trees, state};
+            timed_select_expires_during_reservation(signals);
+        });
         test_support::run("one transition wakes multiple selectors",
                 one_transition_wakes_multiple_selectors);
         test_support::run("signal_set<0> concurrent blocking shard transitions",
