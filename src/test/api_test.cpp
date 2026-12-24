@@ -3,6 +3,8 @@
 #include <library/work_contract/work_contract_group.h>
 
 #include <cstdint>
+#include <exception>
+#include <memory>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -22,6 +24,7 @@ namespace
         throwing_callable(throwing_callable const &) { throw construction_error{}; }
         throwing_callable(throwing_callable &&) { throw construction_error{}; }
         void operator () () const {}
+        void operator () (std::exception_ptr) const {}
     };
 
 }
@@ -105,15 +108,32 @@ void test_creation_and_exhaustion(wc_test::suite & suite)
 void test_creation_exception_safety(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
-    bool exceptionObserved{};
-    try
+    suite.throws<construction_error>([&]
     {
         static_cast<void>(group.create_contract(throwing_callable{}));
-    }
-    catch (construction_error const &)
+    }, "work construction failure propagates");
+
+    std::weak_ptr<std::uint32_t> workCapture;
+    suite.throws<construction_error>([&]
     {
-        exceptionObserved = true;
-    }
+        auto work = std::make_shared<std::uint32_t>();
+        workCapture = work;
+        static_cast<void>(group.create_contract([work] {}, throwing_callable{}));
+    }, "release handler construction failure propagates");
+    suite.check(workCapture.expired(), "failed release handler construction frees the work capture");
+
+    std::weak_ptr<std::uint32_t> releaseCapture;
+    suite.throws<construction_error>([&]
+    {
+        auto work = std::make_shared<std::uint32_t>();
+        auto release = std::make_shared<std::uint32_t>();
+        workCapture = work;
+        releaseCapture = release;
+        static_cast<void>(group.create_contract([work] {}, [release] {}, throwing_callable{}));
+    }, "exception handler construction failure propagates");
+    suite.check(workCapture.expired(), "failed exception handler construction frees the work capture");
+    suite.check(releaseCapture.expired(), "failed exception handler construction frees the release capture");
+    suite.check(not group.execute_next_contract(), "failed creation leaves no executable work");
 
     std::vector<bcpp::concurrency::work_contract> contracts;
     contracts.reserve(group.capacity());
@@ -125,7 +145,6 @@ void test_creation_exception_safety(wc_test::suite & suite)
         contracts.push_back(std::move(contract));
     }
 
-    suite.check(exceptionObserved, "a callable-construction exception propagates");
     suite.check(contracts.size() == group.capacity(), "failed callable installation returns its reserved slot");
 }
 
