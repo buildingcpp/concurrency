@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC Release
+            compiler: g++
+          - name: Clang Release
+            compiler: clang++
+            options: -DCONCURRENCY_BUILD_LOCALITY=ON
+    env:
+      CXX: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: |
+          "$CXX" --version
+          cmake --version
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Build and run a separate CMake consumer
+        if: matrix.compiler == 'g++'
+        run: |
+          cmake -S src/test/consumer -B consumer-build -DCMAKE_BUILD_TYPE=Release \
+            -DFETCHCONTENT_SOURCE_DIR_INCLUDE="$PWD/build/_deps/include-src"
+          cmake --build consumer-build --parallel 4
+          ./consumer-build/consumer
