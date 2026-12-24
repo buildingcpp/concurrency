@@ -18,14 +18,18 @@ The application owns the worker threads. Different contracts can run in parallel
 
 ## Build and test
 
-Use Linux, a C++20 compiler and CMake 3.21 or later. CMake fetches
-[buildingcpp/include](https://github.com/buildingcpp/include) on first configure.
+Use Linux, a C++20 compiler and CMake 3.21 or later. CMake fetches a pinned
+revision of [buildingcpp/include](https://github.com/buildingcpp/include) on first configure.
 
 ```sh
 cmake -S . -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
+
+For an offline build, download the [pinned include sources](https://github.com/buildingcpp/include/archive/531370628624c8764761598eac500c549fd018af.zip)
+in advance. Add `-DFETCHCONTENT_SOURCE_DIR_INCLUDE=/path/to/unpacked/include`
+to the first command, pointing at the directory containing `CMakeLists.txt`.
 
 [Signal Tree tests](src/library/signal_tree/TESTING.md) ·
 [Work Contract tests](src/library/work_contract/TESTING.md) ·

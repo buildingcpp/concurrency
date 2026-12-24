@@ -35,7 +35,7 @@ if (NOT TARGET include)
     FetchContent_Declare(
         include
         GIT_REPOSITORY https://github.com/buildingcpp/include.git
-        GIT_TAG main
+        GIT_TAG 531370628624c8764761598eac500c549fd018af
     )
     FetchContent_MakeAvailable(include)
 endif()
