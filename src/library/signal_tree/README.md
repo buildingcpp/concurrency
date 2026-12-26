@@ -108,9 +108,12 @@ move between IDs.
 
 ### Custom selectors
 
-`select<Policy>(hint)` calls the policy at each branch. Return the index
-of a child with a nonzero count in the supplied counter word. Choosing
-an empty child can borrow from a neighboring counter during subtraction.
+`select<Policy>(hint)` calls the policy at each branch. Return an index
+in `[0, Traits::lanes_per_node)` whose count in the supplied word is
+nonzero. At level one, each lane is 8 bits wide. Returning index 8
+causes the tree to evaluate `1ull << 64`, which is undefined behavior
+when `unsigned long long` is 64 bits wide. Choosing an empty lane can
+borrow from a neighboring counter during subtraction.
 
 The [selector concept](selector_concept.h) checks the operations used at
 the requested depth, including their `noexcept` guarantees. When the
@@ -126,8 +129,10 @@ with a minimum of one. Valid IDs run from zero through `signals.max()`.
 Each node holds a 64-bit atomic aligned to 64 bytes.
 
 All signal sets are noncopyable. Nonblocking sets and process-shared
-blocking sets support moves. After a move, destroy the source or
-move-assign a new value to it before using it again.
+blocking sets support moves. After a move, only destroy the source or
+move-assign a new value to it. Its span can still refer to the same trees
+as the destination, so `source.select(hint)` can consume the destination's
+work. Accessing those trees after their lifetime ends is undefined behavior.
 
 | Depth | IDs per tree | Bytes per ID at full capacity |
 |---:|---:|---:|
