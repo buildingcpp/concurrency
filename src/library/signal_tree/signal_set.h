@@ -5,6 +5,7 @@
 #include "./signal_id.h"
 #include "./signal_tree.h"
 
+#include <include/non_copyable.h>
 #include <include/synchronization_mode.h>
 
 #include <cassert>
@@ -26,7 +27,8 @@ namespace bcpp::concurrency
         synchronization_mode mode = synchronization_mode::non_blocking,
         process_sharing sharing = process_sharing::process_private
     >
-    class signal_set
+    class signal_set :
+        non_copyable
     {
     public:
 

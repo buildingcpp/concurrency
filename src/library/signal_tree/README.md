@@ -125,6 +125,10 @@ larger counts, other hints and any state it carries down the tree.
 with a minimum of one. Valid IDs run from zero through `signals.max()`.
 Each node holds a 64-bit atomic aligned to 64 bytes.
 
+All signal sets are noncopyable. Nonblocking sets and process-shared
+blocking sets support moves. After a move, destroy the source or
+move-assign a new value to it before using it again.
+
 | Depth | IDs per tree | Bytes per ID at full capacity |
 |---:|---:|---:|
 | 0 | 64 | 1.000 |
