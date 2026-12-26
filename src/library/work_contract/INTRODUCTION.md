@@ -56,6 +56,13 @@ Each call accepts an optional `signal_id&` as its first argument. Keep one
 Overloads without a hint share thread-local state across groups of the same type.
 The timeout covers selection. The caller runs the selected callback to completion.
 
+Blocking mode reduces idle CPU use. A [delayed wakeup](../signal_tree/README.md#wakeup-accounting)
+can leave a worker parked while a contract is ready. The no-timeout
+overload currently repeats 24-hour waits. To check for work more often,
+use a timed call in the worker loop. The [blocking example](../../executable/3_blocking_mode/main.cpp)
+uses `execute_next_contract(hint, 50ms)`. Each call checks for work
+before parking. Shorter timeouts increase idle CPU use.
+
 ## Creation and lifetime
 
 - The group owns a fixed number of slots. `work_contract_group<64>` rounds a

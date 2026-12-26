@@ -165,10 +165,19 @@ change the root before the call returns.
 
 ## Waiting and shared storage
 
+Blocking mode parks idle workers to reduce CPU use. For low-latency
+service, poll with `select(hint)`.
+
 `signal_set<1, bcpp::synchronization_mode::blocking>` adds
 `select(hint, timeout)`. It tries immediately. A positive timeout allows
 waiting and retries until the deadline or `stop()`. A nonpositive timeout
-makes one attempt. Ordinary `select(hint)` always polls.
+makes one attempt.
+
+**Known limitation.** A parked worker can time out with a signal ready
+if another publisher pauses before [updating the wakeup count](#wakeup-accounting).
+For periodic checks, call `select(hint, timeout)` in a loop while the
+worker should keep running. Each call scans the trees before waiting.
+Retry even if `non_empty_tree_count()` still reports zero.
 
 `stop()` permanently disables waiting and wakes waiters. Ready signals
 remain selectable. A racing select can return a signal or observe stop
@@ -201,12 +210,9 @@ zero to one triggers a work notification in either blocking mode.
 | B publishes another signal, increments from −1 to 0 and returns. | 1 | 0 |
 | A resumes, increments from 0 to 1 and notifies waiters. | 1 | 1 |
 
-The negative value records a decrement that overtook A's increment. B's
-signal is selectable as soon as its root is published. If the waiting
-consumer times out before A notifies it, the signal remains available
-until a consumer claims it. Wakeup latency depends on the thread or
-process responsible for the outstanding update or notification. B's
-successful return alone gives the waiter no latency bound.
+While A is paused, a fresh scan can select B's signal even though the
+count reads zero. B's successful return alone gives a parked worker
+no bound on wakeup latency.
 
 A pending decrement can also leave the count positive after the last
 selection has been reserved. A timed selector can then retry until its
