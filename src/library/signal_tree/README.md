@@ -161,15 +161,47 @@ change the root before the call returns.
 waiting and retries until the deadline or `stop()`. A nonpositive timeout
 makes one attempt. Ordinary `select(hint)` always polls.
 
-[`non_empty_tree_count()`](blocking_state.h) counts physical trees with
-available work. A tree with one available selection and a tree with 50
-each contribute one. The set updates this wakeup count after the tree
-operation, so it can lag the roots. A positive count can cause retries
-until the deadline even when all work is reserved.
-
 `stop()` permanently disables waiting and wakes waiters. Ready signals
 remain selectable. A racing select can return a signal or observe stop
 and return invalid. Stop and join waiters before destroying the set.
+
+### Wakeup accounting
+
+A physical tree contributes one while its root has available selections.
+The caller updates the signed wakeup count **after** the tree operation
+reports a transition. An update is pending from the moment the root
+changes between empty and nonempty until the caller applies its increment
+or decrement.
+
+```text
+wakeup count = number of nonempty roots − pending increments + pending decrements
+```
+
+Once all updates complete, the count equals the number of nonempty roots
+regardless of update order. The public `non_empty_tree_count()` reports
+the signed count clamped to zero.
+
+Consider one initially empty tree. Only a wakeup-count increment from
+zero to one triggers a work notification in either blocking mode.
+
+| Operation | Nonempty roots | Signed wakeup count |
+|---|---:|---:|
+| A publishes the first signal and pauses before incrementing. | 1 | 0 |
+| A consumer takes that signal and decrements. | 0 | −1 |
+| A second consumer scans the empty tree and waits. | 0 | −1 |
+| B publishes another signal, increments from −1 to 0 and returns. | 1 | 0 |
+| A resumes, increments from 0 to 1 and notifies waiters. | 1 | 1 |
+
+The negative value records a decrement that overtook A's increment. B's
+signal is selectable as soon as its root is published. If the waiting
+consumer times out before A notifies it, the signal remains available
+until a consumer claims it. Wakeup latency depends on the thread or
+process responsible for the outstanding update or notification. B's
+successful return alone gives the waiter no latency bound.
+
+A pending decrement can also leave the count positive after the last
+selection has been reserved. A timed selector can then retry until its
+deadline even though a scan finds no work.
 
 ### External storage
 

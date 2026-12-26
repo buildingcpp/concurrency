@@ -579,14 +579,16 @@ inline void bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::p
     // Otherwise execute the work and clear execute cooperatively on scope exit.
     auto_clear_execute_flag autoClearExecuteFlag(contractId, *this);
 
-    static constexpr void(*release)(work_contract_id, void *) = [](auto contractId, void * group) noexcept
-        {
+    static constexpr void(*release)(work_contract_id, void *) =
+        [](work_contract_id contractId, void * group) noexcept {
             static_cast<work_contract_group *>(group)->release(contractId);
         };
-    static constexpr void(*schedule)(work_contract_id, void *) = [](auto contractId, void * group) noexcept
-        {
+
+    static constexpr void(*schedule)(work_contract_id, void *) =
+        [](work_contract_id contractId, void * group) noexcept {
             static_cast<work_contract_group *>(group)->schedule(contractId);
         };
+
     this_contract thisContract(contractId, this, release, schedule);
     try
     {

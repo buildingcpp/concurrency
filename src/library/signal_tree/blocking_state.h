@@ -22,6 +22,9 @@ namespace bcpp::concurrency::detail
     struct no_blocking_state {};
 
 
+    // In both modes, a root transition precedes its wakeup-count update.
+    // A decrement can overtake an increment, so the count is signed.
+    // The increment that takes it from 0 to 1 owns the work notification.
     template <process_sharing sharing>
     class blocking_state;
 
