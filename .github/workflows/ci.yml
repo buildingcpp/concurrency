@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -20,6 +20,9 @@ jobs:
         include:
           - name: GCC Release
             compiler: g++
+          - name: GCC Release (ARM64)
+            compiler: g++
+            runner: ubuntu-24.04-arm
           - name: Clang Release
             compiler: clang++
             options: -DCONCURRENCY_BUILD_LOCALITY=ON
@@ -42,6 +45,7 @@ jobs:
           persist-credentials: false
       - name: Configure
         run: |
+          uname -m
           "$CXX" --version
           cmake --version
           if [[ -n "$SANITIZERS" ]]; then
