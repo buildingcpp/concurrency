@@ -4,8 +4,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <semaphore>
 #include <thread>
 #include <vector>
 
@@ -35,8 +37,20 @@ void test_generation_preserved_across_cycles(wc_test::suite & suite)
 
 void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
 {
+    std::binary_semaphore releasing{0};
+    std::binary_semaphore resume{0};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
-    auto original = group.create_contract([] { bcpp::concurrency::this_contract::release(); });
+    auto original = group.create_contract(
+            []
+            {
+                bcpp::concurrency::this_contract::schedule();
+                bcpp::concurrency::this_contract::release();
+            },
+            [&]
+            {
+                releasing.release();
+                resume.acquire();
+            });
 
     // Occupy every other slot so the replacement must reuse this one.
     std::vector<bcpp::concurrency::work_contract> occupants;
@@ -51,7 +65,20 @@ void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
     }
 
     original.schedule();
-    suite.check(wc_test::drain(group) == 2 && not original.is_valid(), "run and finalize the original");
+    suite.check(group.execute_next_contract(), "the original schedules itself and requests release");
+    std::jthread finalizer([&] { group.execute_next_contract(); });
+    auto entered = releasing.try_acquire_for(std::chrono::seconds{2});
+    if (entered)
+        original.schedule();
+    auto occupied = not group.create_contract([] {});
+    resume.release();
+    finalizer.join();
+
+    suite.check(entered, "release takes precedence over the pending follow-up");
+    suite.check(occupied, "the slot stays occupied during the release handler");
+    if (not entered || not occupied)
+        return;
+    suite.check(not original.is_valid(), "finalization invalidates the original handle");
 
     std::uint64_t runs{};
     auto replacement = group.create_contract([&] { ++runs; });
@@ -60,6 +87,7 @@ void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
         suite.check(false, "the recycled slot accepted a new contract");
         return;
     }
+    suite.check(not group.execute_next_contract(), "scheduling during release cannot run the replacement");
 
     original.schedule();
     suite.check(not original.release(), "a stale handle cannot release the replacement");

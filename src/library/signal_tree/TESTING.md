@@ -10,7 +10,7 @@ enables runtime tests through `SIGNAL_TREE_BUILD_TESTS`.
 | [Set](../../test/signal_tree/signal_set_test.cpp) | Sharding, shared storage, circular scans, invalid IDs and hints |
 | [Selection contract](../../test/signal_tree/selection_contract_test.cpp) | Draining stable populations across policies and hints |
 | [Concurrency](../../test/signal_tree/signal_tree_concurrency_test.cpp) | One root transition per fill or drain, duplicate publication, exclusive selection and payload visibility |
-| [Blocking](../../test/signal_tree/blocking_signal_set_test.cpp) | Preloaded trees, wakeups, stop and deadlines while the final root count is reserved |
+| [Blocking](../../test/signal_tree/blocking_signal_set_test.cpp) | Preloaded trees, wakeups, stop, deadlines and forced retries when publication changes a reserved subtree |
 | [Process sharing](../../test/signal_tree/process_shared_signal_set_test.cpp) | A child receives a signal published by its parent through shared memory |
 
 ```sh

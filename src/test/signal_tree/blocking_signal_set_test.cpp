@@ -237,6 +237,41 @@ namespace
     }
 
 
+    void publication_during_reservation()
+    {
+        using bcpp::concurrency::signal_id;
+        using test_support::require;
+        using selector = pause_after_root_reservation;
+        blocking_signal_set<2> signals{512};
+        require(signals.set(signal_id{128}), "publish the only signal");
+
+        signal_id claimed;
+        signal_id hint{0};
+        std::jthread owner([&] { claimed = signals.select<selector>(hint); });
+        require(selector::reserved.try_acquire_for(2s), "reserve the last root count");
+
+        // The owner saw only 128. Publish into two other leaves and take
+        // 128 before the owner tries its level-one compare-exchange.
+        signal_id otherHint;
+        require(not signals.select(otherHint).valid(), "the reservation must exclude other selectors");
+        require(not signals.set(signal_id{128}), "the reserved bit is still set");
+        require(signals.set(signal_id{0}) && signals.set(signal_id{64}), "publish two other leaves");
+        otherHint = signal_id{128};
+        require(signals.select(otherHint) == signal_id{128}, "a new reservation can take the original ID");
+        selector::resume.release();
+        require(selector::reserved.try_acquire_for(2s), "the changed counters must force a retry");
+        selector::resume.release();
+        owner.join();
+
+        require(claimed == signal_id{0} && hint == signal_id{64},
+                "the retry must choose a live leaf and discard the failed attempt's hint state");
+        require(signals.non_empty_tree_count() == 1, "the republished tree must still be counted");
+        require(signals.select(hint) == signal_id{64}, "the last publication must remain selectable");
+        require(not signals.select(hint).valid() && signals.non_empty_tree_count() == 0,
+                "each publication must drain once and balance the wakeup count");
+    }
+
+
     void one_transition_wakes_multiple_selectors()
     {
         constexpr auto waiterCount = 4;
@@ -428,6 +463,7 @@ int main()
         test_support::run("signal_set<1> preloaded trees", blocking_set_counts_preloaded_trees<1>);
         test_support::run("signal_set<2> preloaded trees", blocking_set_counts_preloaded_trees<2>);
         test_support::run("timed select timeout", timed_select_honors_timeout);
+        test_support::run("publication during a root reservation", publication_during_reservation);
         test_support::run("private timed select during a reservation", []
         {
             blocking_signal_set<2> signals{64};

@@ -10,7 +10,7 @@ through `WORK_CONTRACT_BUILD_TESTS`.
 | [Introduction](../../test/introduction_example_test.cpp) | Three invocations and a separate release action |
 | [API](../../test/api_test.cpp) | Hashing, capacity, exhaustion and creation failures |
 | [Lifecycle](../../test/lifecycle_test.cpp) | Coalescing, release precedence, exception cleanup and nested execution |
-| [Generation](../../test/generation_test.cpp) | Slot reuse and stale scheduling during 500,000 one-shot invocations |
+| [Generation](../../test/generation_test.cpp) | Slot ownership during a paused release handler, stale handles after reuse and 500,000 one-shot invocations |
 | [Concurrent API](../../test/concurrency_api_test.cpp) | Concurrent creation, serialized callbacks, release during execution, hints and group isolation |
 | [Blocking](../../test/blocking_test.cpp) | Polling, deadlines, wakeups, stop and handle invalidation |
 | [Worker stress](../../test/work_contract_test.cpp) | Self-scheduling under contention, recycling and handles that outlive groups |
