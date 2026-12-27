@@ -35,6 +35,7 @@ to the first command, pointing at the directory containing `CMakeLists.txt`.
 
 [Signal Tree tests](src/library/signal_tree/TESTING.md) ·
 [Work Contract tests](src/library/work_contract/TESTING.md) ·
+[Concurrency validation and recorded runs](validation/README.md) ·
 [Benchmarks](CONCURRENCY.md#benchmarks) ·
 [Interactive charts](https://buildingcpp.github.io/concurrency/signal_tree/) ·
 [Scheduling locality research](research/scheduling_locality/README.md) ·

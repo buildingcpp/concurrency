@@ -1,0 +1,141 @@
+# Concurrency validation
+
+[December 26–27, 2026 results and logs](results/2026-12-27/README.md)
+
+These tests check correctness under contention. Each exercise answers a
+different question.
+
+| Exercise | What a pass establishes for that run |
+|---|---|
+| [Soak test](#soak-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
+| [Regression tests](#regression-tests) | Two specific races completed with the expected ID, hint, wakeup count and contract lifetime. |
+| [Forced interleavings](#forced-interleavings) | Eight chosen orderings inside the implementation produced the expected results. |
+| [Deliberate regressions](#deliberate-regressions) | The regression tests detected two known defects introduced in temporary copies. |
+
+All commands start at the repository root. Use Linux with C++20 and
+CMake 3.21 or newer. See the [offline build instructions](../README.md#build-and-test)
+for the pinned dependency. The commit that adds the December report
+contains the same library code and tests as `9c8e225`, plus the replay tools.
+
+```sh
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DCONCURRENCY_BUILD_LOCALITY=ON
+cmake --build build/release --parallel 4
+ctest --test-dir build/release --no-tests=error --output-on-failure
+```
+
+## Soak test
+
+CTest runs [one round](../src/test/concurrency_soak_test.cpp) when both
+test suites are enabled. A positive duration in seconds repeats complete
+rounds in one process. Each round creates new trees, groups and threads.
+
+1. **Signal accounting.** At each depth from 0 through 3, four producers
+   make 25,000 attempts each across two trees. They alternate between eight
+   hot IDs and the entire range. Four workers select concurrently. After all
+   threads join, the test drains the remainder and compares successful sets
+   with selections **for every ID**. Duplicate sets add no work. Out-of-range
+   selections and an empty round at any depth fail the test.
+2. **Inbox delivery.** Four producers enqueue 100,000 messages in total
+   across 1,024 inboxes, pausing briefly every 5,000 writes per producer.
+   Four workers process at most eight messages per callback and reschedule
+   when more remain. Each inbox checks its own sequence numbers and rejects
+   simultaneous callbacks. The test runs once with polling and once with
+   50 ms timed waits.
+3. **Release and reuse.** The callback that processes the last message
+   waits while the test requests release of all contracts. The test checks
+   one release per inbox without callback overlap, joins workers, verifies
+   empty queues and refills all slots. Old handles must neither schedule nor
+   release the replacements. Destroying the replacements must produce exactly
+   1,024 terminal actions in each mode.
+
+A round that takes over 60 seconds fails. The duration is checked between
+rounds. For the recorded duration, run the executable directly and check
+its exit status before inspecting the log.
+
+```sh
+build/release/bin/concurrency_soak_test 33924 > build/soak.log 2>&1 &&
+    python3 validation/check_soak.py build/soak.log
+```
+
+The [log checker](check_soak.py) checks the final `PASS`, progress, bounds on
+successful sets and per-round totals. It summarizes Linux resident memory.
+The executable checks the individual IDs and messages. The log retains
+cumulative counters only.
+
+## Regression tests
+
+- [Publication during reservation](../src/test/signal_tree/blocking_signal_set_test.cpp)
+  pauses a selector after it claims the last root count. Another selector
+  initially misses. The test rejects a duplicate of 128, publishes 0 and 64,
+  then takes 128. The paused selector must retry with the new counters, take
+  0 and leave hint 64. The tree count must be one until 64 drains it.
+- [Generation and reuse](../src/test/generation_test.cpp) fills all slots.
+  A contract reschedules itself and requests release. Release takes precedence.
+  While its release handler is paused, another schedule must leave no work
+  for the replacement and allocation must fail. After the handler returns,
+  a new contract must occupy the slot and ignore requests from the old handle.
+
+```sh
+ctest --test-dir build/release --no-tests=error --output-on-failure -j2 \
+    --repeat until-fail:100 -R '^(generation|blocking_signal_set)_test$'
+```
+
+## Forced interleavings
+
+[The driver](interleavings.cpp) uses [six pause points](pauses.patch) in a
+temporary copy. A named worker stops at one point until the controlling
+thread completes the competing operation. The [runner](run_interleavings.py)
+builds and runs 100 rounds of all eight schedules in each of three builds
+(optimized, ASan/UBSan and TSan). The regular library and CTest binaries
+contain none of these pauses.
+
+| Cases | Where the thread stops | Required outcome |
+|---|---|---|
+| 1–3 | After the last root reservation and after a second publisher writes a leaf bit, at depths 1, 2 and 3 | A competing poll misses. The reservation takes the partially published 0. Completing publication makes the original 1 selectable exactly once. |
+| 4 | An old `schedule()` has read the slot state | Reuse the slot with the same idle flags. The old request leaves the replacement idle. |
+| 5 | An old `release()` has read the slot state | Reuse the slot with the same scheduled flags. The old release returns false and the replacement runs once. |
+| 6 | A worker has selected a signal but has yet to increment the contract state | Release suppresses work and runs one release handler. A second worker finds no duplicate. |
+| 7 | A worker has cleared the execute flag with a follow-up pending | Release supersedes the pending work. The worker publishes one terminal action when resumed. |
+| 8 | A worker has cleared the execute flag with no follow-up pending | A new schedule runs immediately on another thread. Resuming the first worker leaves no extra signal. |
+
+Use Python 3, GNU patch and a compiler with both sanitizer runtimes. If
+using an offline build, pass the unpacked include repository in place of
+`build/release/_deps/include-src`. This command also runs the two controls below.
+
+```sh
+ASAN_OPTIONS=detect_leaks=0 python3 validation/run_interleavings.py build/release/_deps/include-src
+```
+
+## Deliberate regressions
+
+The runner applies [two changes](mutations.patch) to a second copy. One
+makes a failed selection change the live selector's hint state. The other
+offers a slot for reuse before the release handler returns. The patch limits
+the generation executable to the affected test so unrelated stress tests
+never run against the broken slot lifecycle.
+
+**Expect two failure messages in this section of the output.** Each altered
+executable must exit with status 1 and report its specific failed check.
+An unexpected pass, a crash, a timeout or a different failure makes the
+runner fail.
+
+## Sanitizer builds
+
+These commands reproduce the regular CTest configurations used for the
+[recorded runs](results/2026-12-27/README.md). The sanitizer builds leave
+the optional scheduling locality experiments off. As in [CI](../.github/workflows/ci.yml),
+the TSan run excludes the process-sharing test that calls `fork()`.
+
+```sh
+cmake -S . -B build/asan-ubsan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=address,undefined"
+cmake --build build/asan-ubsan --parallel 4
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
+    ctest --test-dir build/asan-ubsan --no-tests=error --output-on-failure
+
+cmake -S . -B build/tsan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=thread"
+cmake --build build/tsan --parallel 4
+TSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/tsan --no-tests=error \
+    --output-on-failure -E '^process_shared_signal_set_test$'
+```

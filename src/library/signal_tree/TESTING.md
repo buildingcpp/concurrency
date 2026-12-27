@@ -17,6 +17,10 @@ enables runtime tests through `SIGNAL_TREE_BUILD_TESTS`.
 ctest --test-dir build --repeat until-fail:20 --output-on-failure -R 'signal_|selection_contract'
 ```
 
+The [concurrency validation guide](../../../validation/README.md) covers
+per-ID accounting under sustained contention and forced interleavings
+during publication. See the [December 2026 results and logs](../../../validation/results/2026-12-27/README.md).
+
 ## Benchmarks
 
 The [benchmark driver](../../executable/signal_tree_benchmark/main.cpp) compares

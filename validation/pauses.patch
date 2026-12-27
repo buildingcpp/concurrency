@@ -1,0 +1,42 @@
+--- a/library/signal_tree/signal_tree.h
++++ b/library/signal_tree/signal_tree.h
+@@ -260,4 +260,5 @@
+         if ((prior & signalBit) != 0)
+             return {};
++        probe::stop_at(probe::leaf);
+
+         if constexpr (is_root)
+@@ -391,4 +392,5 @@
+
+             selector = attemptSelector;
++            if constexpr (is_root) probe::stop_at(probe::root);
+             static auto constexpr laneMask = (signal_id::value_type{1} << node_traits_type::hint_width) - signal_id::value_type{1};
+             auto localHint = (hintValue >> node_traits_type::hint_offset) & laneMask;
+--- a/library/work_contract/work_contract_group.h
++++ b/library/work_contract/work_contract_group.h
+@@ -568,4 +568,5 @@
+     static_assert(schedule_flag == 1ull);
+     static_assert((schedule_flag + 1ull) == execute_flag);
++    probe::stop_at(probe::selected);
+     auto newState = ++contract.state_;
+
+@@ -654,4 +655,5 @@
+     auto previousState = contract.state_.fetch_and(
+         ~execute_flag, std::memory_order_acq_rel);
++    probe::stop_at(probe::cleared);
+     if ((previousState & schedule_flag) == schedule_flag)
+         set_contract_signal(contractId);
+--- a/library/work_contract/work_contract_shared_state.h
++++ b/library/work_contract/work_contract_shared_state.h
+@@ -111,4 +111,5 @@
+             auto & contract = contracts_[index];
+             auto state = contract.state_.load(std::memory_order_acquire);
++            probe::stop_at(probe::loaded);
+
+             // Atomically validate the handle generation and set schedule.  Signal
+@@ -145,4 +146,5 @@
+             auto & contract = contracts_[index];
+             auto state = contract.state_.load(std::memory_order_acquire);
++            probe::stop_at(probe::loaded);
+
+             // Atomically validate the handle generation and request terminal

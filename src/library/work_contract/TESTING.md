@@ -22,7 +22,7 @@ ctest --test-dir build --repeat until-fail:20 --output-on-failure \
     -R '^(work_contract|generation|concurrency_api|blocking)_test$'
 ```
 
-## Overnight run
+## Concurrency soak test
 
 With both test suites enabled, CTest runs one round of the
 [concurrency soak test](../../test/concurrency_soak_test.cpp). Pass a
@@ -43,23 +43,7 @@ The test logs cumulative counts and Linux resident memory after the first
 round and about once a minute. A mismatch or a round lasting over 60 seconds
 fails the run. Look for a final `PASS` and a zero exit status.
 
-### December 26–27, 2026
-
-**PASS** in 33,924 seconds (9 h 25 min 24 s) on Linux x86-64, Intel
-Core i9-13900HX, with a four-CPU quota. The Release build used GCC 15.2,
-library revision `99d5a9e` and the local test source (Git blob `170fdf1d20af`).
-The test printed its final `PASS` and the service journal confirmed the
-duration. The transient service did not retain a separate exit status.
-
-| Check | Result |
-|---|---:|
-| Complete rounds | 149,447 |
-| Successful publications matched by selections per ID | 33,097,782,416 |
-| Messages delivered in order per inbox, both modes combined | 29,889,400,000 |
-| Slots released and reused | 306,067,456 |
-
-All 566 samples showed consistent counts. Process resident memory rose
-from 4,592 to 5,000 KiB, peaked at 5,204 KiB and measured 5,000 KiB at
-every sample in the last three hours. Each round created fresh groups in
-the same process. Timed retries can recover from a delayed wakeup, so this
-run establishes no bound on notification latency.
+The [December 26–27, 2026 run](../../../validation/results/2026-12-27/README.md)
+passed 149,447 rounds in 9 h 25 min 24 s. The [validation guide](../../../validation/README.md)
+explains how to check the log and replay scheduling, release and reuse
+at specific points inside a temporary copy of the library.

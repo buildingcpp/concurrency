@@ -1,0 +1,4 @@
+PASS 566 samples, 33,924 seconds, 149,447 rounds
+33,097,782,416 selections, 29,889,400,000 messages, 306,067,456 slots reused
+RSS (KiB) first=4592 final=5000 high_water=5204
+Last three hours (181 samples) RSS (KiB) min=5000 max=5000

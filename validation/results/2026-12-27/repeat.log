@@ -1,0 +1,405 @@
+Test project build/soak
+    Start  2: generation_test
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.14 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.26 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.09 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.09 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.09 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.09 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.17 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.17 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test #11: blocking_signal_set_test .........   Passed    0.07 sec
+    Start 11: blocking_signal_set_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test #11: blocking_signal_set_test .........   Passed    0.06 sec
+    Start 11: blocking_signal_set_test
+1/2 Test #11: blocking_signal_set_test .........   Passed    0.08 sec
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.16 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.17 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.15 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.14 sec
+    Start  2: generation_test
+    Test  #2: generation_test ..................   Passed    0.13 sec
+    Start  2: generation_test
+2/2 Test  #2: generation_test ..................   Passed    0.14 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  14.65 sec

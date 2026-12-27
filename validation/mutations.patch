@@ -1,0 +1,31 @@
+--- a/library/signal_tree/signal_tree.h
++++ b/library/signal_tree/signal_tree.h
+@@ -380,5 +380,5 @@
+     while (candidate != 0)
+     {
+-        Selector attemptSelector(selector);
++        Selector & attemptSelector = selector;
+         auto hintValue = static_cast<signal_id::value_type>(hint);
+         auto selected = attemptSelector.select(node_traits_type{}, hintValue, candidate);
+--- a/library/work_contract/work_contract_group.h
++++ b/library/work_contract/work_contract_group.h
+@@ -611,5 +611,6 @@
+ {
+     auto_erase_contract autoEraseContract(contractId, *this);
+-    auto & releaseFunction = release_[static_cast<std::uint64_t>(contractId)];
++    auto releaseFunction = std::move(release_[static_cast<std::uint64_t>(contractId)]);
++    sharedState_->available_.set(contractId.to_signal_id());
+     if (releaseFunction)
+     {
+--- a/test/generation_test.cpp
++++ b/test/generation_test.cpp
+@@ -180,8 +180,6 @@
+ int main()
+ {
+-    wc_test::suite suite{"Work Contract generation"};
+-    test_generation_preserved_across_cycles(suite);
++    wc_test::suite suite{"premature reuse"};
+     test_stale_handle_cannot_touch_recycled_slot(suite);
+-    test_concurrent_slot_reuse(suite);
+     return suite.finish();
+ }

@@ -1,0 +1,69 @@
+Start testing: Dec 27 08:48 EST
+----------------------------------------------------------
+2/14 Testing: generation_test
+2/14 Test: generation_test
+Command: "build/asan/bin/generation_test"
+Directory: build/asan/src/test
+"generation_test" start time: Dec 27 08:48 EST
+Output:
+----------------------------------------------------------
+Work Contract generation
+  ok:   self-scheduling reached the target invocation count
+  ok:   the original schedules itself and requests release
+  ok:   release takes precedence over the pending follow-up
+  ok:   the slot stays occupied during the release handler
+  ok:   finalization invalidates the original handle
+  ok:   scheduling during release cannot run the replacement
+  ok:   a stale handle cannot release the replacement
+  ok:   a stale handle cannot schedule the replacement
+  ok:   the replacement still runs on request
+  ok:   no work remains after every handle has gone stale
+  ok:   each self-releasing contract ran exactly once
+
+all passed, failures = 0
+<end of output>
+Test time =   0.34 sec
+----------------------------------------------------------
+Test Passed.
+"generation_test" end time: Dec 27 08:48 EST
+"generation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/14 Testing: blocking_signal_set_test
+11/14 Test: blocking_signal_set_test
+Command: "build/asan/bin/blocking_signal_set_test"
+Directory: build/asan/src/test/signal_tree
+"blocking_signal_set_test" start time: Dec 27 08:48 EST
+Output:
+----------------------------------------------------------
+[pass] ordinary blocking-set select
+[pass] timed select of ready signal
+[pass] timed select wakes for set
+[pass] maximum nanoseconds wait for set
+[pass] maximum milliseconds wait for set
+[pass] stop wakes timed select
+[pass] zero timeout is immediate selection
+[pass] signal_set<0> physical-tree count
+[pass] signal_set<1> physical-tree count
+[pass] signal_set<2> physical-tree count
+[pass] signal_set<0> preloaded trees
+[pass] signal_set<1> preloaded trees
+[pass] signal_set<2> preloaded trees
+[pass] timed select timeout
+[pass] publication during a root reservation
+[pass] private timed select during a reservation
+[pass] shared timed select during a reservation
+[pass] one transition wakes multiple selectors
+[pass] signal_set<0> concurrent blocking shard transitions
+[pass] signal_set<1> concurrent blocking shard transitions
+[pass] signal_set<2> concurrent blocking shard transitions
+[pass] repeated set/select transitions
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"blocking_signal_set_test" end time: Dec 27 08:48 EST
+"blocking_signal_set_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 27 08:48 EST

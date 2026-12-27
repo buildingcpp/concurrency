@@ -1,0 +1,3 @@
+2026-12-26T20:34:25-05:00 systemd[5510]: Starting concurrency-soak-20261226.service - Concurrency overnight soak through 06:00 EST...
+2026-12-26T20:34:25-05:00 systemd[5510]: Started concurrency-soak-20261226.service - Concurrency overnight soak through 06:00 EST.
+2026-12-27T05:59:49-05:00 systemd[5510]: concurrency-soak-20261226.service: Consumed 1d 11h 48min 27.144s CPU time over 9h 25min 24.028s wall clock time, 7.6M memory peak.

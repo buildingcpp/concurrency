@@ -1,0 +1,17 @@
+started=2026-12-26T20:34:25-05:00
+service=concurrency-soak-20261226.service
+invocation=d85b1468b13c41f28287645a4f413ff2
+library_commit=99d5a9e899968b986aaa57a28efae6b37852b26f
+include_commit=531370628624c8764761598eac500c549fd018af
+test_source=src/test/concurrency_soak_test.cpp
+test_blob=170fdf1d20afad03fcae0f86765a3a44569d5948
+test_cmake_blob=96831a8e90b9bf451b1e32a5f3c9752e39d41cae
+binary_sha256=16cf7e83e9019cb27a9281c4811c06d696cb5999fcae0af183de2a2c05ff029d
+platform=Linux 7.0.0-48-generic x86_64
+cpu=13th Gen Intel(R) Core(TM) i9-13900HX
+compiler=GCC 15.2.0
+cmake=cmake version 4.2.3
+build=Release -O3 -DNDEBUG -std=c++20 -Wall -g
+command=build/soak/bin/concurrency_soak_test 33924
+limits=CPUQuota 400%, MemoryMax 1 GiB, Nice 10
+log=build/soak/overnight-20261226.log

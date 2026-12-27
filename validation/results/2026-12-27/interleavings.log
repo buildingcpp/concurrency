@@ -1,0 +1,42 @@
+c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Copyright (C) 2025 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+patching file library/signal_tree/signal_tree.h
+patching file library/work_contract/work_contract_group.h
+patching file library/work_contract/work_contract_shared_state.h
+Forced schedules -O2
+PASS 100 rounds x 8 forced schedules
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
+PASS 100 rounds x 8 forced schedules
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=thread
+PASS 100 rounds x 8 forced schedules
+patching file library/signal_tree/signal_tree.h
+patching file library/work_contract/work_contract_group.h
+patching file test/generation_test.cpp
+Deliberate regression test/signal_tree/blocking_signal_set_test.cpp
+[pass] ordinary blocking-set select
+[pass] timed select of ready signal
+[pass] timed select wakes for set
+[pass] maximum nanoseconds wait for set
+[pass] maximum milliseconds wait for set
+[pass] stop wakes timed select
+[pass] zero timeout is immediate selection
+[pass] signal_set<0> physical-tree count
+[pass] signal_set<1> physical-tree count
+[pass] signal_set<2> physical-tree count
+[pass] signal_set<0> preloaded trees
+[pass] signal_set<1> preloaded trees
+[pass] signal_set<2> preloaded trees
+[pass] timed select timeout
+[fail] the retry must choose a live leaf and discard the failed attempt's hint state
+PASS detected the expected regression (exit 1)
+Deliberate regression test/generation_test.cpp
+premature reuse
+  ok:   the original schedules itself and requests release
+  ok:   release takes precedence over the pending follow-up
+  FAIL: the slot stays occupied during the release handler
+
+FAILURES: 1
+PASS detected the expected regression (exit 1)
