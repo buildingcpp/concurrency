@@ -1,6 +1,10 @@
 # Building C++ Concurrency
 
 [![CI](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/buildingcpp/concurrency)](https://github.com/buildingcpp/concurrency/releases/latest)
+
+[Linux CI](.github/workflows/ci.yml) covers **x86-64** (GCC and Clang),
+**native ARM64** (GCC), ASan, UBSan, TSan and a standalone CMake consumer.
 
 Building C++ Concurrency provides two C++20 libraries for tracking readiness
 and scheduling work.
@@ -33,9 +37,6 @@ to see where availability tracking ends and ownership begins.
 ## Use with CMake
 
 The libraries target Linux with C++20 and CMake 3.21 or later.
-[CI](.github/workflows/ci.yml) tests GCC and Clang on x86-64 and GCC on
-native ARM64. The [validation report](validation/results/2026-12-27/README.md)
-lists the runs and their limits.
 
 Pin a release tag in your application's `CMakeLists.txt`. This example uses
 the `v0.1.0` tag and assumes that your source file is named `main.cpp`.
@@ -65,6 +66,9 @@ when upgrading and use the same revision for processes sharing signal
 storage. Review the [changelog](CHANGELOG.md) before changing the pin.
 
 ## Build and test
+
+The [validation report](validation/results/2026-12-27/README.md) lists the
+runs and their limits.
 
 CMake fetches a pinned revision of [buildingcpp/include](https://github.com/buildingcpp/include)
 on first configure.
