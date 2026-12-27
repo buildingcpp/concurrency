@@ -72,6 +72,17 @@ regressions. The [pause patch](../../pauses.patch) and
 [mutation patch](../../mutations.patch) preserve the changes used in those
 experiments. The instrumented runs also used `detect_leaks=0` under ASan.
 
+## Native ARM64 CI
+
+The [GCC Release job](https://github.com/buildingcpp/concurrency/actions/runs/52125327893/job/161179441247)
+at `7127bf1` passed **14/14 tests** on GitHub's Ubuntu 24.04 ARM64 runner.
+The [log excerpt](arm64.log) records the revision, `aarch64` architecture,
+GCC 13.3.0, CMake 3.31.6, individual CTest results and consumer build.
+CTest included a single soak round and the process-sharing test. The job
+also ran the [separate CMake consumer](../../../src/test/consumer/CMakeLists.txt)
+successfully.
+The overnight run, sanitizer builds and instrumented replays above ran on x86-64.
+
 ## Verify the records
 
 From the repository root, check the archived files and recompute the
@@ -82,7 +93,6 @@ From the repository root, check the archived files and recompute the
 python3 validation/check_soak.py validation/results/2026-12-27/overnight-20261226.log
 ```
 
-These runs cover one x86-64 machine and selected thread orderings. They
-leave ARM64 and other interleavings untested. The 50 ms timed retries can
+These runs cover selected thread orderings on Linux. The 50 ms timed retries can
 recover from a delayed notification, so the inbox results establish no
 upper bound on wakeup latency. Sampled RSS alone cannot rule out leaks.
