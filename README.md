@@ -14,7 +14,9 @@ one ready ID at a time. Repeated signals for a pending ID coalesce.
 
 **Work Contract** uses Signal Tree to schedule persistent callbacks on
 application-owned threads. Invocations of a single contract never overlap.
-Different contracts can run in parallel.
+Different contracts can run in parallel. This lets a pool of workers serve
+[FIFO pipelines](src/library/work_contract/doc/INTRODUCTION.md#where-fifo-belongs)
+with one producer and one consumer per queue.
 
 | Start here | Header | CMake target |
 |---|---|---|

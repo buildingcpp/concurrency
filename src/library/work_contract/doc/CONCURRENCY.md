@@ -58,6 +58,18 @@ Scope guards clear `E` on work exit and erase the slot on finalization,
 including exception paths. A release handler can throw without leaving a
 slot permanently occupied.
 
+## When a publisher pauses
+
+Setting `S` and publishing the ID to Signal Tree are separate steps. If a
+producer sets `S` on an idle contract and pauses before publication, a
+second producer can call `schedule()` and return. Its request coalesces
+with the first. Workers can select that contract only once the first
+producer publishes the ID.
+
+The same dependency applies when a worker clears `E` with a request
+pending. That worker must publish the follow-up. Both polling and blocking
+workers depend on publication, even on [dedicated cores](../../../../README.md#polling-and-blocking).
+
 ## Visibility and reuse
 
 [Signal Tree publication](../../signal_tree/doc/README.md#publication-ordering)

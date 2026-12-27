@@ -39,9 +39,42 @@ By default, `create_contract()` installs an idle contract. Check the returned
 handle before calling `schedule()`. Repeated requests for pending work coalesce.
 Requests during execution produce one follow-up invocation unless release wins.
 
-For an [inbox](../../../../CONCURRENCY.md), enqueue before scheduling. If two
-contracts share a single-producer, single-consumer queue, check whether
-the queue allows each endpoint to change threads between invocations.
+## Where FIFO belongs
+
+Work Contract deliberately provides no FIFO ordering across `schedule()`
+calls. Each call requests service for a contract. The application chooses
+which streams need FIFO ordering, from a single [inbox](../../../../CONCURRENCY.md)
+to a pipeline of stages.
+
+Consider three contracts connected by two single-producer, single-consumer
+(SPSC) queues.
+
+```text
+Receive ──▶ [ingress FIFO] ──▶ Process ──▶ [egress FIFO] ──▶ Send
+```
+
+`Process` is the only consumer of the ingress queue and the only producer
+of the egress queue. Its [invocations never overlap](CONCURRENCY.md#why-invocations-cannot-overlap),
+so both roles stay exclusive even when the next invocation runs on another
+worker. Choose a queue that permits this handoff. The three stages can run
+in parallel, and a worker pool can serve many such pipelines without
+dedicating a thread to each stage.
+
+Enqueue before scheduling the consumer. Suppose `Receive` pushes messages
+1, 2 and 3 and calls `process.schedule()` after each push. If `Process` has
+yet to run, the three requests coalesce into one pending invocation. The
+ingress queue still holds all three messages in order. If `Process` handles
+two per invocation, it calls `this_contract::schedule()` before returning.
+The next invocation starts with message 3.
+
+The application chooses the queue, its capacity and what to do when it
+fills. This lets each stage use a bounded SPSC queue with wait-free push
+and pop attempts. The guarantee covers the queue operations alone.
+[Scheduling a contract](CONCURRENCY.md#when-a-publisher-pauses) can depend
+on another thread completing publication.
+
+If two independent contracts push to the same queue, it has two producers.
+Give each its own queue or choose a queue that supports multiple producers.
 
 ## Execution
 

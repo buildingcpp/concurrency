@@ -17,6 +17,10 @@ execution. Clearing a bit allows another producer to raise it immediately.
 Work Contract adds the rule that a request arriving during execution becomes
 eligible only after the current invocation finishes.
 
+The application can also connect contracts with [SPSC queues](src/library/work_contract/doc/INTRODUCTION.md#where-fifo-belongs).
+Each queue preserves FIFO order for its own stream while workers remain
+free to service unrelated streams in any order.
+
 ## Benchmarks
 
 Enable the relevant option when configuring the [build](README.md#build-and-test).
