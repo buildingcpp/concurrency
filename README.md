@@ -35,7 +35,7 @@ project(example LANGUAGES CXX)
 include(FetchContent)
 FetchContent_Declare(bcpp_concurrency
     GIT_REPOSITORY https://github.com/buildingcpp/concurrency.git
-    GIT_TAG v0.1.0
+    GIT_TAG refs/tags/v0.1.0
 )
 FetchContent_MakeAvailable(bcpp_concurrency)
 
