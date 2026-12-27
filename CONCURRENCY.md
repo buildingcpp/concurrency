@@ -7,9 +7,9 @@ reordering messages within a connection.
 | Operation | Responsibility |
 |---|---|
 | Enqueue a message, then schedule the connection | Application |
-| Record a pending invocation, even if the callback is running | [Work Contract](src/library/work_contract/INTRODUCTION.md) |
-| Choose a ready ID on a worker's request | [Signal Tree](src/library/signal_tree/README.md#publication-and-reservation) |
-| Run the callback without overlap on that contract | [Work Contract state transitions](src/library/work_contract/CONCURRENCY.md) |
+| Record a pending invocation, even if the callback is running | [Work Contract](src/library/work_contract/doc/INTRODUCTION.md) |
+| Choose a ready ID on a worker's request | [Signal Tree](src/library/signal_tree/doc/README.md#publication-and-reservation) |
+| Run the callback without overlap on that contract | [Work Contract state transitions](src/library/work_contract/doc/CONCURRENCY.md) |
 | Drain the inbox or reschedule after a bounded batch | Application |
 
 A bare Signal Tree is sufficient when the application already controls
@@ -35,7 +35,7 @@ The Signal Tree benchmark fetches the pinned queue libraries and needs
 Boost development headers on the build machine.
 
 The Signal Tree driver requests CPUs 16–31 for its threads. Check the CPU
-list in the driver against the test machine. The [workloads](src/library/signal_tree/TESTING.md#benchmarks)
+list in the driver against the test machine. The [workloads](src/library/signal_tree/doc/TESTING.md#benchmarks)
 determine which locality and fairness conclusions the measurements support.
 
 ## Talks

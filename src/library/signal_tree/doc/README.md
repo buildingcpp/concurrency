@@ -28,13 +28,13 @@ int main()
 `signal_set::set(id)` returns true when it changes a clear bit to one.
 Duplicates and invalid or out-of-range IDs return false. After selection
 clears the bit, another producer can raise the ID while the consumer is
-still working. Use [Work Contract](../work_contract/INTRODUCTION.md) when
+still working. Use [Work Contract](../../work_contract/doc/INTRODUCTION.md) when
 invocations of the same activity must be serialized.
 
 ## Publication and reservation
 
 **The root counts available selections. The leaf identifies the signal.**
-Each physical tree has its own root. In a [multi-level tree](signal_tree.h)
+Each physical tree has its own root. In a [multi-level tree](../signal_tree.h)
 the two operations travel in opposite directions.
 
 - `set(id)` changes a leaf bit from zero to one, then increments a counter
@@ -93,16 +93,16 @@ out-of-range hints start at zero.
 
 - `signal_set<0>` scans in circular numeric order for a stable population.
   It revisits the starting leaf if the scan began partway through it.
-- At greater depths [the default selector](fairness_selector.h) prefers
+- At greater depths [the default selector](../fairness_selector.h) prefers
   nonempty halves along the hinted path. With 0 and 128 ready, hint 64
   favors the half containing 0–127, so 0 wins. Once a selector reserves
   a child, it finishes there even if it has to wrap.
-- [`densest_child_selector`](densest_child_selector.h) recursively chooses
+- [`densest_child_selector`](../densest_child_selector.h) recursively chooses
   the half with the larger total, breaking ties to the left. With child
   counts `[2,2,0,0,3,0,0,0]` it chooses child 0. Include
   `<library/signal_tree/densest_child_selector.h>` to use this policy.
 
-The [selector tests](../../test/signal_tree/signal_tree_test.cpp) cover both
+The [selector tests](../../../test/signal_tree/signal_tree_test.cpp) cover both
 examples. Neither policy guarantees equal service for activities that
 move between IDs.
 
@@ -115,9 +115,9 @@ causes the tree to evaluate `1ull << 64`, which is undefined behavior
 when `unsigned long long` is 64 bits wide. Choosing an empty lane can
 borrow from a neighboring counter during subtraction.
 
-The [selector concept](selector_concept.h) checks the operations used at
+The [selector concept](../selector_concept.h) checks the operations used at
 the requested depth, including their `noexcept` guarantees. When the
-[root check](validation/selector.h) can run at compile time, it tries
+[root check](../validation/selector.h) can run at compile time, it tries
 every nonempty combination of children with one signal per occupied
 child and a hint at the start of each child. The policy must also handle
 larger counts, other hints and any state it carries down the tree.
@@ -224,12 +224,12 @@ Supply a nonempty span of live trees and keep it alive through the last
 operation. For blocking sets, all participants must share the wakeup state.
 
 - **Process-private.** Trees may already hold signals. Finish all pending
-  operations and give the [constructor](signal_set.h) exclusive access to
+  operations and give the [constructor](../signal_set.h) exclusive access to
   the span. It checks each root once and counts each nonempty tree once.
   After attachment, publish and select through that same blocking set.
 - **Process-shared.** Start with empty trees and a fresh `shared_state_type`
   in shared memory. Each process attaches to the same objects. Attaching
   leaves the shared count unchanged. See the
-  [fork example](../../test/signal_tree/process_shared_signal_set_test.cpp).
+  [fork example](../../../test/signal_tree/process_shared_signal_set_test.cpp).
 
 [Tests and benchmarks](TESTING.md) · [Open design questions](FUTURE_WORK.md)

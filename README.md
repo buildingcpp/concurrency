@@ -14,8 +14,8 @@ The application owns the worker threads. Different contracts can run in parallel
 
 | Start here | Header | CMake target |
 |---|---|---|
-| [Signal Tree](src/library/signal_tree/README.md) | `<library/signal_tree.h>` | `bcpp::signal_tree` |
-| [Work Contract](src/library/work_contract/INTRODUCTION.md) | `<library/work_contract.h>` | `bcpp::work_contract` |
+| [Signal Tree](src/library/signal_tree/doc/README.md) | `<library/signal_tree.h>` | `bcpp::signal_tree` |
+| [Work Contract](src/library/work_contract/doc/INTRODUCTION.md) | `<library/work_contract.h>` | `bcpp::work_contract` |
 | [How they fit together](CONCURRENCY.md) | `<library/concurrency.h>` | `bcpp::concurrency` |
 
 ## Build and test
@@ -33,8 +33,8 @@ For an offline build, download the [pinned include sources](https://github.com/b
 in advance. Add `-DFETCHCONTENT_SOURCE_DIR_INCLUDE=/path/to/unpacked/include`
 to the first command, pointing at the directory containing `CMakeLists.txt`.
 
-[Signal Tree tests](src/library/signal_tree/TESTING.md) ·
-[Work Contract tests](src/library/work_contract/TESTING.md) ·
+[Signal Tree tests](src/library/signal_tree/doc/TESTING.md) ·
+[Work Contract tests](src/library/work_contract/doc/TESTING.md) ·
 [Concurrency validation and recorded runs](validation/README.md) ·
 [Benchmarks](CONCURRENCY.md#benchmarks) ·
 [Interactive charts](https://buildingcpp.github.io/concurrency/signal_tree/) ·

@@ -30,7 +30,7 @@ int main()
 ```
 
 The first three calls print 1, 2 and 3. The fourth finalizes the contract.
-The fifth returns false. [Example test](../../test/introduction_example_test.cpp)
+The fifth returns false. [Example test](../../../test/introduction_example_test.cpp)
 
 ## Scheduling
 
@@ -38,7 +38,7 @@ By default, `create_contract()` installs an idle contract. Check the returned
 handle before calling `schedule()`. Repeated requests for pending work coalesce.
 Requests during execution produce one follow-up invocation unless release wins.
 
-For an [inbox](../../../CONCURRENCY.md), enqueue before scheduling. If two
+For an [inbox](../../../../CONCURRENCY.md), enqueue before scheduling. If two
 contracts share a single-producer, single-consumer queue, check whether
 the queue allows each endpoint to change threads between invocations.
 
@@ -52,14 +52,14 @@ the queue allows each endpoint to change threads between invocations.
 | Blocking | `execute_next_contract(timeout)` | Waits up to the timeout. A nonpositive duration polls. |
 
 Each call accepts an optional `signal_id&` as its first argument. Keep one
-[selection hint](../signal_tree/README.md#selection-order) per thread and group.
+[selection hint](../../signal_tree/doc/README.md#selection-order) per thread and group.
 Overloads without a hint share thread-local state across groups of the same type.
 The timeout covers selection. The caller runs the selected callback to completion.
 
-Blocking mode reduces idle CPU use. A [delayed wakeup](../signal_tree/README.md#wakeup-accounting)
+Blocking mode reduces idle CPU use. A [delayed wakeup](../../signal_tree/doc/README.md#wakeup-accounting)
 can leave a worker parked while a contract is ready. The no-timeout
 overload currently repeats 24-hour waits. To check for work more often,
-use a timed call in the worker loop. The [blocking example](../../executable/3_blocking_mode/main.cpp)
+use a timed call in the worker loop. The [blocking example](../../../executable/3_blocking_mode/main.cpp)
 uses `execute_next_contract(hint, 50ms)`. Each call checks for work
 before parking. Shorter timeouts increase idle CPU use.
 

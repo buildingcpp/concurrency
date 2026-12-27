@@ -1,7 +1,7 @@
 # Work Contract concurrency model
 
 The group owns the callables. The group and its handles share a
-[reference-counted state](work_contract_shared_state.h) with two signal sets.
+[reference-counted state](../work_contract_shared_state.h) with two signal sets.
 `available_` supplies free slots to creators. `signalSet_` supplies work and
 release requests to executors. Each slot has one atomic 64-bit word.
 
@@ -12,12 +12,12 @@ release requests to executors. Each slot has one atomic 64-bit word.
 `S` requests service, `E` marks execution and `R` requests terminal release.
 An idle contract and a free slot both have zero flags. Only a free slot
 can be selected from `available_`. Creation uses the
-[densest selector](../signal_tree/README.md#selection-order) within the
+[densest selector](../../signal_tree/doc/README.md#selection-order) within the
 first tree with free slots. Execution uses the default selector.
 
 ## State transitions
 
-[`schedule` and `release`](work_contract_shared_state.h) compare the handle's
+[`schedule` and `release`](../work_contract_shared_state.h) compare the handle's
 generation and update the flags in one compare-and-exchange. A conflicting
 update forces a retry. A generation mismatch ends the operation.
 
@@ -35,7 +35,7 @@ update forces a retry. A generation mismatch ends the operation.
 | Select release | RS | RE | — |
 | Erase | RE or RES | 0, next generation | Finalizing worker returns the slot to `available_` |
 
-In [`process_contract`](work_contract_group.h), incrementing the word carries
+In [`process_contract`](../work_contract_group.h), incrementing the word carries
 `S` into `E` while preserving `R` and the generation. A worker that observes
 `R` finalizes the contract. Later requests cannot clear `R` or revive work.
 
@@ -60,7 +60,7 @@ slot permanently occupied.
 
 ## Visibility and reuse
 
-[Signal Tree publication](../signal_tree/README.md#publication-ordering)
+[Signal Tree publication](../../signal_tree/doc/README.md#publication-ordering)
 orders writes before `set()` with reads after selection of that ID.
 This transfers the non-atomic callable from creator to worker. Scheduling
 and release use acquire-release CAS, with acquire loads and failure ordering.

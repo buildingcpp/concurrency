@@ -37,7 +37,7 @@ namespace bcpp::concurrency
 
 
     //==============================================================================
-    // See CONCURRENCY.md for slot state transitions and handle lifetime.
+    // See doc/CONCURRENCY.md for slot state transitions and handle lifetime.
     template <std::size_t signals_per_subtree = 512, synchronization_mode Mode = synchronization_mode::non_blocking>
     class work_contract_group :
         non_copyable,

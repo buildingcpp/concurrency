@@ -1,19 +1,19 @@
 # Work Contract tests
 
-The headers [check](validation/) ID conversions, handle ownership, callable
+The headers [check](../validation/) ID conversions, handle ownership, callable
 constraints and execution modes at compile time. The
-[default build](../../../README.md#build-and-test) enables runtime tests
+[default build](../../../../README.md#build-and-test) enables runtime tests
 through `WORK_CONTRACT_BUILD_TESTS`.
 
 | Test source | What it checks |
 |---|---|
-| [Introduction](../../test/introduction_example_test.cpp) | Three invocations and a separate release action |
-| [API](../../test/api_test.cpp) | Hashing, capacity, exhaustion and creation failures |
-| [Lifecycle](../../test/lifecycle_test.cpp) | Coalescing, release precedence, exception cleanup and nested execution |
-| [Generation](../../test/generation_test.cpp) | Slot ownership during a paused release handler, stale handles after reuse and 500,000 one-shot invocations |
-| [Concurrent API](../../test/concurrency_api_test.cpp) | Concurrent creation, serialized callbacks, release during execution, hints and group isolation |
-| [Blocking](../../test/blocking_test.cpp) | Polling, deadlines, wakeups, stop and handle invalidation |
-| [Worker stress](../../test/work_contract_test.cpp) | Self-scheduling under contention, recycling and handles that outlive groups |
+| [Introduction](../../../test/introduction_example_test.cpp) | Three invocations and a separate release action |
+| [API](../../../test/api_test.cpp) | Hashing, capacity, exhaustion and creation failures |
+| [Lifecycle](../../../test/lifecycle_test.cpp) | Coalescing, release precedence, exception cleanup and nested execution |
+| [Generation](../../../test/generation_test.cpp) | Slot ownership during a paused release handler, stale handles after reuse and 500,000 one-shot invocations |
+| [Concurrent API](../../../test/concurrency_api_test.cpp) | Concurrent creation, serialized callbacks, release during execution, hints and group isolation |
+| [Blocking](../../../test/blocking_test.cpp) | Polling, deadlines, wakeups, stop and handle invalidation |
+| [Worker stress](../../../test/work_contract_test.cpp) | Self-scheduling under contention, recycling and handles that outlive groups |
 
 Repeat the concurrency-sensitive cases from the repository root.
 
@@ -25,7 +25,7 @@ ctest --test-dir build --repeat until-fail:20 --output-on-failure \
 ## Concurrency soak test
 
 With both test suites enabled, CTest runs one round of the
-[concurrency soak test](../../test/concurrency_soak_test.cpp). Pass a
+[concurrency soak test](../../../test/concurrency_soak_test.cpp). Pass a
 duration in seconds to repeat complete rounds in one process. For eight hours,
 run the following from the repository root after building.
 
@@ -43,7 +43,7 @@ The test logs cumulative counts and Linux resident memory after the first
 round and about once a minute. A mismatch or a round lasting over 60 seconds
 fails the run. Look for a final `PASS` and a zero exit status.
 
-The [December 26–27, 2026 run](../../../validation/results/2026-12-27/README.md)
-passed 149,447 rounds in 9 h 25 min 24 s. The [validation guide](../../../validation/README.md)
+The [December 26–27, 2026 run](../../../../validation/results/2026-12-27/README.md)
+passed 149,447 rounds in 9 h 25 min 24 s. The [validation guide](../../../../validation/README.md)
 explains how to check the log and replay scheduling, release and reuse
 at specific points inside a temporary copy of the library.
