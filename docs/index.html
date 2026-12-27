@@ -34,8 +34,8 @@
   </header>
   <main>
     <h1>Building C++ Concurrency</h1>
-    <p class="intro">A connection receives 100 messages. Its inbox keeps all 100 in order.
-      One signal tells the scheduler that the connection needs service.</p>
+    <p class="intro">Two C++20 libraries for tracking readiness and scheduling work on
+      application-owned threads.</p>
 
     <div class="pair guides">
       <section>
@@ -44,9 +44,17 @@
       </section>
       <section>
         <h2><a href="https://github.com/buildingcpp/concurrency/blob/main/src/library/work_contract/doc/INTRODUCTION.md">Work Contract</a></h2>
-        <p>Associate an ID with a callback. Your threads can run different contracts in parallel. Invocations of the same contract never overlap.</p>
+        <p>Schedule persistent callbacks with Signal Tree. Different contracts can run in parallel. Invocations of the same contract never overlap.</p>
       </section>
     </div>
+
+    <section>
+      <h2>Signal Tree beyond scheduling</h2>
+      <p>The separate <a href="https://github.com/buildingcpp/buffer_pool">Buffer Pool</a>
+        project uses a ready ID to represent a free buffer. Follow a
+        <a href="https://github.com/buildingcpp/buffer_pool/blob/main/src/executable/examples/05_process_handoff.cpp">buffer across processes</a>
+        to see how ownership can change while the availability bit stays clear.</p>
+    </section>
 
     <div class="pair">
       <section>

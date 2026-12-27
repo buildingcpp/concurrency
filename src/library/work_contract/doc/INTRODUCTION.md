@@ -2,7 +2,8 @@
 
 A contract runs a persistent callable on whichever thread selects it.
 Different contracts can run in parallel. Invocations of one contract
-never overlap.
+never overlap. The application supplies the worker threads, manages the
+lifetime of referenced objects and synchronizes data shared across contracts.
 
 ```cpp
 #include <library/work_contract.h>

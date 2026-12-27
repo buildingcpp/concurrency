@@ -2,21 +2,33 @@
 
 [![CI](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml)
 
-A connection receives 100 messages. Its inbox preserves all 100 in order.
-The scheduler needs one piece of information — the connection has work.
+Building C++ Concurrency provides two C++20 libraries for tracking readiness
+and scheduling work.
 
-**Signal Tree** records which IDs are ready. Repeated signals for a pending
-ID coalesce. A worker selects an ID and services the corresponding inbox.
+**Signal Tree** lets producers mark IDs ready and consumers select and clear
+one ready ID at a time. Repeated signals for a pending ID coalesce.
 
-**Work Contract** associates an ID with a persistent callable. It uses Signal
-Tree to schedule the callable and serializes invocations of the same contract.
-The application owns the worker threads. Different contracts can run in parallel.
+**Work Contract** uses Signal Tree to schedule persistent callbacks on
+application-owned threads. Invocations of a single contract never overlap.
+Different contracts can run in parallel.
 
 | Start here | Header | CMake target |
 |---|---|---|
 | [Signal Tree](src/library/signal_tree/doc/README.md) | `<library/signal_tree.h>` | `bcpp::signal_tree` |
 | [Work Contract](src/library/work_contract/doc/INTRODUCTION.md) | `<library/work_contract.h>` | `bcpp::work_contract` |
 | [How they fit together](CONCURRENCY.md) | `<library/concurrency.h>` | `bcpp::concurrency` |
+
+The application owns its data and synchronizes access across contracts.
+Callers decide which additional safety checks justify their runtime cost.
+
+## Signal Tree beyond scheduling
+
+In Work Contract, a ready ID identifies a contract that needs service.
+In the separate [Buffer Pool](https://github.com/buildingcpp/buffer_pool)
+project, it identifies a free buffer. A parent process can claim a buffer
+and pass its index to a child without marking the buffer available again.
+[Follow the handoff](src/library/signal_tree/doc/README.md#what-a-ready-id-means)
+to see where availability tracking ends and ownership begins.
 
 ## Use with CMake
 
@@ -54,8 +66,8 @@ storage. Review the [changelog](CHANGELOG.md) before changing the pin.
 
 ## Build and test
 
-CMake fetches a pinned
-revision of [buildingcpp/include](https://github.com/buildingcpp/include) on first configure.
+CMake fetches a pinned revision of [buildingcpp/include](https://github.com/buildingcpp/include)
+on first configure.
 
 ```sh
 cmake -S . -B build

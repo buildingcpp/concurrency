@@ -1,8 +1,8 @@
 # Signal Tree
 
 Signal Tree tracks readiness by ID. A producer sets a bit. A consumer
-selects and clears one bit, then uses the ID to find the work. The application
-stores the data and decides whether to raise the ID again.
+selects and clears one bit and receives its ID. The caller defines what
+the ID represents and when it may be signaled again.
 
 ```cpp
 #include <library/signal_tree.h>
@@ -26,10 +26,28 @@ int main()
 ```
 
 `signal_set::set(id)` returns true when it changes a clear bit to one.
-Duplicates and invalid or out-of-range IDs return false. After selection
-clears the bit, another producer can raise the ID while the consumer is
-still working. Use [Work Contract](../../work_contract/doc/INTRODUCTION.md) when
-invocations of the same activity must be serialized.
+Duplicates and invalid or out-of-range IDs return false. Only one selector
+can clear a given publication. Once the bit is clear, a producer can set
+it again even while the previous consumer is still working.
+
+## What a ready ID means
+
+| Library using Signal Tree | A set bit means | What the library adds |
+|---|---|---|
+| [Work Contract](../../work_contract/doc/CONCURRENCY.md) | A contract needs service. | Serializes invocations of that contract and gives release precedence over pending work. |
+| [Buffer Pool](https://github.com/buildingcpp/buffer_pool/blob/main/DESIGN.md#availability-tracking) | A buffer is available. | Maps the ID to a buffer and defines how callers acquire and return it. |
+
+In Buffer Pool's [process handoff example](https://github.com/buildingcpp/buffer_pool/blob/main/src/executable/examples/05_process_handoff.cpp),
+the parent calls `pop()`, writes to the buffer and passes its index to the
+child. The child resolves the index in its own mapping, reads the data and
+calls `push(index)`. **The buffer changes owners while its bit stays clear.**
+
+Trace [how the pool uses Signal Tree](https://github.com/buildingcpp/buffer_pool/blob/main/src/library/buffer_pool/buffer_pool.cpp).
+Selection clears the bit and returning the buffer sets it again. Signal Tree
+provides [publication ordering](#publication-ordering) between a return and
+the next successful acquisition. The application synchronizes the direct
+handoff and ensures that only the owner returns the buffer. It can add
+ownership checks when their cost is justified.
 
 ## Publication and reservation
 
