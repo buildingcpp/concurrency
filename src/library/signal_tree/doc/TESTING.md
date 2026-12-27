@@ -39,5 +39,6 @@ selected only once has no sample because its initial publication has no
 timestamp. Full coverage alone cannot establish equal service across pairs.
 
 [Build options](../../../../CONCURRENCY.md#benchmarks) ·
-[Recorded charts](../../../../docs/signal_tree/index.html) ·
+[Interactive charts](https://buildingcpp.github.io/concurrency/signal_tree/) ·
+[Chart sources](benchmarks/index.html) ·
 [Scheduling locality study](../../../../research/scheduling_locality/README.md)

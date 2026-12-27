@@ -233,3 +233,6 @@ operation. For blocking sets, all participants must share the wakeup state.
   [fork example](../../../test/signal_tree/process_shared_signal_set_test.cpp).
 
 [Tests and benchmarks](TESTING.md) · [Open design questions](FUTURE_WORK.md)
+
+[C++Now 2026 talk](https://youtu.be/ZRd_XN3LGxo) ·
+[Slides](slides/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)

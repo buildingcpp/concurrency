@@ -40,6 +40,6 @@ determine which locality and fairness conclusions the measurements support.
 
 ## Talks
 
-- [Signal Trees, C++Now 2026](https://youtu.be/ZRd_XN3LGxo) · [Slides](docs/signal_tree/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)
+- [Signal Trees, C++Now 2026](https://youtu.be/ZRd_XN3LGxo) · [Slides](src/library/signal_tree/doc/slides/Signal%20Trees_%20A%20Deep%20Dive%20into%20a%20High-Performance%20Alternative%20to%20Queue-Based%20Task%20Scheduling.pdf)
 - [Work Contracts in Action, CppCon 2025](https://youtu.be/5ghAa7B5bF0)
 - [Work Contracts, CppCon 2024](https://youtu.be/oj-_vpZNMVw)
