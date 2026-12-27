@@ -6,8 +6,8 @@
 [Linux CI](.github/workflows/ci.yml) covers **x86-64** (GCC and Clang),
 **native ARM64** (GCC), ASan, UBSan, TSan and a standalone CMake consumer.
 
-Building C++ Concurrency provides two C++20 libraries for tracking readiness
-and scheduling work.
+Building C++ Concurrency provides two C++20 libraries for low-latency
+readiness tracking and work scheduling.
 
 **Signal Tree** lets producers mark IDs ready and consumers select and clear
 one ready ID at a time. Repeated signals for a pending ID coalesce.
@@ -24,6 +24,24 @@ Different contracts can run in parallel.
 
 The application owns its data and synchronizes access across contracts.
 Callers decide which additional safety checks justify their runtime cost.
+
+## Polling and blocking
+
+**Low-latency polling is the primary use case.** Workers poll continuously,
+even when idle. In a typical deployment, the application pins each
+latency-sensitive producer and worker to a separate physical core. Operators
+disable simultaneous multithreading (SMT, including Intel Hyper-Threading)
+or leave sibling hardware threads idle.
+
+Affinity controls where a thread can run. Use
+[CPU isolation](https://docs.kernel.org/admin-guide/cpu-isolation.html)
+to keep unrelated work off those cores. Interrupts and kernel work can
+still delay a pinned thread. Neither library requires pinning for
+correctness or guarantees a maximum response time.
+
+**Blocking mode is for general-purpose applications.** Idle workers can
+sleep and share CPU time with other threads. There is no need to dedicate
+cores or set thread affinity. The trade-off is additional wakeup latency.
 
 ## Signal Tree beyond scheduling
 

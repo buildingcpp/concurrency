@@ -45,6 +45,12 @@ the queue allows each endpoint to change threads between invocations.
 
 ## Execution
 
+For [low-latency polling](../../../../README.md#polling-and-blocking), pin
+each worker to its own physical core and loop on `execute_next_contract(hint)`
+even after it returns false. Keep callbacks short and avoid blocking I/O.
+A worker that stalls inside a callback delays the next invocation of that
+contract even when other workers are free.
+
 | Group | Call | When idle |
 |---|---|---|
 | `work_contract_group<>` | `execute_next_contract()` | Returns false |
@@ -57,7 +63,9 @@ Each call accepts an optional `signal_id&` as its first argument. Keep one
 Overloads without a hint share thread-local state across groups of the same type.
 The timeout covers selection. The caller runs the selected callback to completion.
 
-Blocking mode reduces idle CPU use. A [delayed wakeup](../../signal_tree/doc/README.md#wakeup-accounting)
+Use `blocking_work_contract_group<>` when workers share CPUs and can
+trade wakeup latency for lower idle CPU use.
+A [delayed wakeup](../../signal_tree/doc/README.md#wakeup-accounting)
 can leave a worker parked while a contract is ready. The no-timeout
 overload currently repeats 24-hour waits. To check for work more often,
 use a timed call in the worker loop. The [blocking example](../../../executable/3_blocking_mode/main.cpp)

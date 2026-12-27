@@ -82,6 +82,11 @@ ctest --test-dir build/release --no-tests=error --output-on-failure -j2 \
 
 ## Forced interleavings
 
+These tests deliberately pause threads to check which operations can
+proceed and what must happen when a thread resumes. They do not measure
+how often such pauses occur on [dedicated cores](../README.md#polling-and-blocking)
+or how long they last.
+
 [The driver](interleavings.cpp) uses [six pause points](pauses.patch) in a
 temporary copy. A named worker stops at one point until the controlling
 thread completes the competing operation. The [runner](run_interleavings.py)

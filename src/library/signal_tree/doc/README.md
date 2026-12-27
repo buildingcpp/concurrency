@@ -183,8 +183,14 @@ change the root before the call returns.
 
 ## Waiting and shared storage
 
-Blocking mode parks idle workers to reduce CPU use. For low-latency
-service, poll with `select(hint)`.
+For [low-latency polling](../../../../README.md#polling-and-blocking), run
+`select(hint)` in a loop on a dedicated core. The default nonblocking set
+skips wakeup accounting entirely. If a producer sets the first bit in an
+empty multi-level tree and pauses before [updating the root](#publication-and-reservation),
+a poll can still find the tree empty.
+
+For general-purpose applications, blocking mode lets idle workers sleep
+without dedicating a core to each worker.
 
 `signal_set<1, bcpp::synchronization_mode::blocking>` adds
 `select(hint, timeout)`. It tries immediately. A positive timeout allows
