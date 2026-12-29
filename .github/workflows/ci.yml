@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, 'release/**']
+    tags: [v0.2.0]
   pull_request:
   workflow_dispatch:
 
@@ -68,3 +69,30 @@ jobs:
             -DFETCHCONTENT_SOURCE_DIR_INCLUDE="$PWD/build/_deps/include-src"
           cmake --build consumer-build --parallel 4
           ./consumer-build/consumer
+
+  release:
+    name: Publish v0.2.0
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0' && github.repository == 'buildingcpp/concurrency'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Package the tested commit
+        shell: bash
+        run: |
+          test "$(git rev-parse "${GITHUB_REF}^{commit}")" = "$(git rev-parse HEAD)"
+          git archive --format=tar --prefix=concurrency-0.2.0/ HEAD | gzip -n -9 > concurrency-0.2.0.tar.gz
+          sha256sum concurrency-0.2.0.tar.gz > SHA256SUMS
+      - name: Publish the annotated tag and source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" concurrency-0.2.0.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-from-tag \
+            --title "Building C++ Concurrency $GITHUB_REF_NAME"
