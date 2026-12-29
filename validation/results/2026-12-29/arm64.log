@@ -1,0 +1,22 @@
+2026-12-29T05:20:54.5043686Z 7bef4c760ab790898349ed1d8e98af152c9e741a
+2026-12-29T05:20:54.6948172Z aarch64
+2026-12-29T05:20:54.7519806Z g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+2026-12-29T05:20:55.1748347Z cmake version 3.31.6
+2026-12-29T05:21:16.2831351Z  1/14 Test  #1: work_contract_test ...............   Passed    0.06 sec
+2026-12-29T05:21:16.5097955Z  2/14 Test  #2: generation_test ..................   Passed    0.22 sec
+2026-12-29T05:21:16.5117167Z  3/14 Test  #3: api_test .........................   Passed    0.00 sec
+2026-12-29T05:21:16.5134680Z  4/14 Test  #4: lifecycle_test ...................   Passed    0.00 sec
+2026-12-29T05:21:16.5209162Z  5/14 Test  #5: concurrency_api_test .............   Passed    0.01 sec
+2026-12-29T05:21:16.7357323Z  6/14 Test  #6: blocking_test ....................   Passed    0.21 sec
+2026-12-29T05:21:16.7375751Z  7/14 Test  #7: introduction_example_test ........   Passed    0.00 sec
+2026-12-29T05:21:16.8627030Z  8/14 Test  #8: concurrency_soak_test ............   Passed    0.12 sec
+2026-12-29T05:21:16.8645405Z  9/14 Test  #9: signal_tree_test .................   Passed    0.00 sec
+2026-12-29T05:21:16.8664614Z 10/14 Test #10: signal_set_test ..................   Passed    0.00 sec
+2026-12-29T05:21:17.0044363Z 11/14 Test #11: blocking_signal_set_test .........   Passed    0.14 sec
+2026-12-29T05:21:17.0066854Z 12/14 Test #12: process_shared_signal_set_test ...   Passed    0.00 sec
+2026-12-29T05:21:17.0694404Z 13/14 Test #13: selection_contract_test ..........   Passed    0.06 sec
+2026-12-29T05:21:17.0759151Z 14/14 Test #14: signal_tree_concurrency_test .....   Passed    0.01 sec
+2026-12-29T05:21:17.0761603Z 100% tests passed, 0 tests failed out of 14
+2026-12-29T05:21:17.0762380Z Total Test time (real) =   0.90 sec
+2026-12-29T05:21:19.4670974Z [100%] Built target consumer
+2026-12-29T05:21:19.4899311Z Post job cleanup.

@@ -1,6 +1,7 @@
 # Concurrency validation
 
-[December 26–27, 2026 results and logs](results/2026-12-27/README.md)
+[December 28–29, 2026 results and logs](results/2026-12-29/README.md) ·
+[December 26–27, 2026 results for the earlier protocol](results/2026-12-27/README.md)
 
 These tests check correctness under contention. Each exercise answers a
 different question.
@@ -152,7 +153,7 @@ runner fail.
 ## Sanitizer builds
 
 These commands reproduce the regular CTest configurations used for the
-[recorded runs](results/2026-12-27/README.md). The sanitizer builds leave
+[recorded runs](results/2026-12-29/README.md). The sanitizer builds leave
 the optional scheduling locality experiments off. As in [CI](../.github/workflows/ci.yml),
 the TSan run excludes the process-sharing test that calls `fork()`.
 

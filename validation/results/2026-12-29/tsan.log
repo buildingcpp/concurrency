@@ -1,0 +1,31 @@
+Test project tsan
+      Start  1: work_contract_test
+ 1/13 Test  #1: work_contract_test ...............   Passed    0.26 sec
+      Start  2: generation_test
+ 2/13 Test  #2: generation_test ..................   Passed    1.14 sec
+      Start  3: api_test
+ 3/13 Test  #3: api_test .........................   Passed    0.02 sec
+      Start  4: lifecycle_test
+ 4/13 Test  #4: lifecycle_test ...................   Passed    0.02 sec
+      Start  5: concurrency_api_test
+ 5/13 Test  #5: concurrency_api_test .............   Passed    0.12 sec
+      Start  6: blocking_test
+ 6/13 Test  #6: blocking_test ....................   Passed    0.25 sec
+      Start  7: introduction_example_test
+ 7/13 Test  #7: introduction_example_test ........   Passed    0.03 sec
+      Start  8: concurrency_soak_test
+ 8/13 Test  #8: concurrency_soak_test ............   Passed    0.49 sec
+      Start  9: signal_tree_test
+ 9/13 Test  #9: signal_tree_test .................   Passed    0.03 sec
+      Start 10: signal_set_test
+10/13 Test #10: signal_set_test ..................   Passed    0.04 sec
+      Start 11: blocking_signal_set_test
+11/13 Test #11: blocking_signal_set_test .........   Passed    0.18 sec
+      Start 12: selection_contract_test
+12/13 Test #12: selection_contract_test ..........   Passed    0.78 sec
+      Start 13: signal_tree_concurrency_test
+13/13 Test #13: signal_tree_concurrency_test .....   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 13
+
+Total Test time (real) =   3.40 sec

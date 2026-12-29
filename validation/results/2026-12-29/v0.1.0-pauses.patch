@@ -1,0 +1,22 @@
+--- a/library/signal_tree/signal_set.h
++++ b/library/signal_tree/signal_set.h
+@@ -151,4 +151,5 @@
+     auto localSignal = signal_id{signalId.value_ & tree_capacity_mask};
+     auto result = signalTrees_[treeId].set(localSignal);
++    probe::stop_at(probe::published);
+
+     if constexpr (blocking)
+--- a/library/signal_tree/blocking_state.h
++++ b/library/signal_tree/blocking_state.h
+@@ -156,4 +156,5 @@
+         return false;
+
++    probe::stop_at(probe::registered);
+     if (not conditionVariable_.wait_until(lock, deadline, [this]
+         {
+@@ -265,4 +266,5 @@
+         };
+
++        probe::stop_at(probe::registered);
+         wait(state_->wakeSequence_, sequence, &timeout);
+     }

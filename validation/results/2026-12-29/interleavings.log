@@ -1,0 +1,51 @@
+Ubuntu clang version 21.1.8 (6ubuntu1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: [local toolchain]
+patching file library/signal_tree/blocking_state.h
+patching file library/signal_tree/signal_set.h
+patching file library/signal_tree/signal_tree.h
+patching file library/work_contract/work_contract_group.h
+patching file library/work_contract/work_contract_shared_state.h
+Forced schedules -O2
+PASS 100 rounds x 20 forced schedules (including 600 first and 600 second publications)
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
+PASS 100 rounds x 20 forced schedules (including 600 first and 600 second publications)
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=thread
+PASS 100 rounds x 20 forced schedules (including 600 first and 600 second publications)
+patching file library/signal_tree/signal_set.h
+patching file library/signal_tree/signal_tree.h
+patching file library/work_contract/work_contract_group.h
+patching file test/generation_test.cpp
+Deliberate regression interleavings.cpp
+[fail] waiter did not select before the publisher resumed
+PASS detected the expected regression (exit 1)
+Deliberate regression blocking_signal_set_test.cpp
+[pass] publisher paused before wake
+[pass] signal count balance
+[pass] publication before kernel wait
+[pass] stop before kernel wait
+[pass] ordinary blocking-set select
+[pass] timed select of ready signal
+[pass] timed select wakes for set
+[pass] maximum nanoseconds wait for set
+[pass] maximum milliseconds wait for set
+[pass] stop wakes timed select
+[pass] zero timeout is immediate selection
+[pass] shared_signal_set<0> explicit initialization
+[pass] shared_signal_set<1> explicit initialization
+[pass] shared_signal_set<2> explicit initialization
+[pass] signal_set<0> preloaded trees
+[pass] signal_set<1> preloaded trees
+[pass] signal_set<2> preloaded trees
+[pass] timed select timeout
+[fail] the retry must choose a live leaf and discard the failed attempt's hint state
+PASS detected the expected regression (exit 1)
+Deliberate regression generation_test.cpp
+premature reuse
+  ok:   the original schedules itself and requests release
+  ok:   release takes precedence over the pending follow-up
+  FAIL: the slot stays occupied during the release handler
+
+FAILURES: 1
+PASS detected the expected regression (exit 1)

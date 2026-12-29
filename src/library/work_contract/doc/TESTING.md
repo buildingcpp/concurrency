@@ -43,7 +43,7 @@ The test logs cumulative counts and Linux resident memory after the first
 round and about once a minute. A mismatch or a round lasting over 60 seconds
 fails the run. Look for a final `PASS` and a zero exit status.
 
-The [December 26–27, 2026 run](../../../../validation/results/2026-12-27/README.md)
-passed 149,447 rounds in 9 h 25 min 24 s. The [validation guide](../../../../validation/README.md)
+The [December 28–29, 2026 run](../../../../validation/results/2026-12-29/README.md)
+passed 142,635 rounds in 9 h 25 min 24 s. The [validation guide](../../../../validation/README.md)
 explains how to check the log and replay scheduling, release and reuse
 at specific points inside a temporary copy of the library.
