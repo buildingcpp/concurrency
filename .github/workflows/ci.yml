@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main, 'release/**']
-    tags: [v0.2.0]
   pull_request:
   workflow_dispatch:
 
@@ -72,7 +71,11 @@ jobs:
 
   release:
     name: Publish v0.2.0
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0' && github.repository == 'buildingcpp/concurrency'
+    # Publish the existing annotated tag once, on the workflow repair immediately after it.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'buildingcpp/concurrency' &&
+      github.event.before == '80f7c9a220df3a972c5dd2037269572337df7bf0'
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -86,13 +89,18 @@ jobs:
       - name: Package the tested commit
         shell: bash
         run: |
-          test "$(git rev-parse "${GITHUB_REF}^{commit}")" = "$(git rev-parse HEAD)"
-          git archive --format=tar --prefix=concurrency-0.2.0/ HEAD | gzip -n -9 > concurrency-0.2.0.tar.gz
+          test "$(git rev-parse refs/tags/v0.2.0)" = e6c86a17a1265618bb50ff86ab77bc731e0505f9
+          commit=$(git rev-parse 'refs/tags/v0.2.0^{commit}')
+          test "$commit" = 80f7c9a220df3a972c5dd2037269572337df7bf0
+          git diff --exit-code "$commit" HEAD -- . ':(exclude).github/workflows/ci.yml'
+          git cat-file tag refs/tags/v0.2.0 | sed '1,/^$/d' > release-notes.md
+          test -s release-notes.md
+          git archive --format=tar --prefix=concurrency-0.2.0/ "$commit" | gzip -n -9 > concurrency-0.2.0.tar.gz
           sha256sum concurrency-0.2.0.tar.gz > SHA256SUMS
       - name: Publish the annotated tag and source archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" concurrency-0.2.0.tar.gz SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-from-tag \
-            --title "Building C++ Concurrency $GITHUB_REF_NAME"
+          gh release create v0.2.0 concurrency-0.2.0.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file release-notes.md \
+            --title "Building C++ Concurrency v0.2.0"
