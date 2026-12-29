@@ -98,12 +98,11 @@ The timeout covers selection. The caller runs the selected callback to completio
 
 Use `blocking_work_contract_group<>` when workers share CPUs and can
 trade wakeup latency for lower idle CPU use.
-A [delayed wakeup](../../signal_tree/doc/README.md#wakeup-accounting)
-can leave a worker parked while a contract is ready. The no-timeout
-overload currently repeats 24-hour waits. To check for work more often,
-use a timed call in the worker loop. The [blocking example](../../../executable/3_blocking_mode/main.cpp)
-uses `execute_next_contract(hint, 50ms)`. Each call checks for work
-before parking. Shorter timeouts increase idle CPU use.
+The signal set [wakes waiting workers before publishing](../../signal_tree/doc/README.md#wakeup-accounting).
+If an outstanding publication or selection leaves no selectable work,
+workers yield and retry. A descheduled participant can therefore increase
+CPU use. The no-timeout overload repeats 24-hour waits. Use a timed call
+to recheck application state as in the [blocking example](../../../executable/3_blocking_mode/main.cpp).
 
 ## Creation and lifetime
 

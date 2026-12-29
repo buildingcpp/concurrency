@@ -39,6 +39,9 @@ namespace
         test_support::require((mapping != MAP_FAILED), "shared test storage must map");
 
         auto * storage = std::construct_at(static_cast<shared_storage *>(mapping));
+        storage->trees_[0].set(bcpp::concurrency::signal_id{3});
+        signal_set_type::initialize_shared_state(storage->trees_, storage->blockingState_);
+
         int readyPipe[2];
         auto pipeResult = ::pipe(readyPipe);
         test_support::require((pipeResult == 0), "process readiness pipe must open");
@@ -46,7 +49,7 @@ namespace
         auto child = ::fork();
         test_support::require((child >= 0), "test process must fork");
 
-        if ((child == 0))
+        if (child == 0)
         {
             static_cast<void>(::close(readyPipe[0]));
 
@@ -55,11 +58,15 @@ namespace
                 std::span<tree_type>{storage->trees_},
                 storage->blockingState_
             };
+            auto hint = bcpp::concurrency::signal_id{0};
+            auto preloaded = signals.select(hint);
+            if (preloaded != bcpp::concurrency::signal_id{3})
+                ::_exit(3);
+
             std::uint8_t ready = 1;
             if (::write(readyPipe[1], &ready, sizeof(ready)) != sizeof(ready))
                 ::_exit(2);
 
-            auto hint = bcpp::concurrency::signal_id{0};
             auto selected = signals.select(hint, 5s);
             auto expected = bcpp::concurrency::signal_id{tree_type::capacity + 7};
             ::_exit((selected == expected) ? 0 : 1);
@@ -87,7 +94,7 @@ namespace
         std::destroy_at(storage);
         auto unmapResult = ::munmap(mapping, sizeof(shared_storage));
 
-        test_support::require((bytesRead == sizeof(ready)), "child process must report readiness");
+        test_support::require((bytesRead == sizeof(ready)), "child must drain the preloaded signal and report readiness");
         test_support::require((ready == 1), "child process readiness must be valid");
         test_support::require((wasSet), "parent process must publish the signal");
         test_support::require((waitedFor == child), "parent process must reap the child");

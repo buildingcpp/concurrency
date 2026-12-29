@@ -22,6 +22,119 @@ namespace
     template <std::size_t tree_depth>
     using blocking_signal_set = bcpp::concurrency::signal_set<tree_depth, bcpp::synchronization_mode::blocking>;
 
+    void publisher_paused_before_wake()
+    {
+        using namespace bcpp::concurrency;
+        using test_support::require;
+
+        // Pause the first publisher after it increments the signal count
+        // and before it wakes the registered waiter.
+        detail::outstanding_signals signals;
+        require(signals.try_register_waiter(), "an idle selector must be able to register");
+
+        std::binary_semaphore incremented{0};
+        std::binary_semaphore resume{0};
+        std::jthread first([&]
+        {
+            signals.increment([&]
+            {
+                incremented.release();
+                static_cast<void>(resume.try_acquire_for(5s));
+            });
+            signals.decrement();
+        });
+
+        require(incremented.try_acquire_for(2s), "the first publisher must observe the sleeper");
+        bool notified = false;
+        signals.increment([&] { notified = true; });
+        signals.decrement();
+        auto registeredEarly = signals.try_register_waiter();
+        resume.release();
+        first.join();
+        require(notified, "the second publisher must issue its own wake");
+        require(not registeredEarly, "a positive signal count must prevent registration");
+        require(signals.try_register_waiter(), "a zero signal count must allow registration");
+    }
+
+
+    void signal_count_balance()
+    {
+        using namespace bcpp::concurrency;
+        using test_support::require;
+        using set_type = shared_signal_set<0, bcpp::synchronization_mode::blocking>;
+        set_type::shared_state_type state;
+        std::array<set_type::tree_type, 1> trees;
+        set_type producer{trees, state};
+        set_type consumer{trees, state};
+
+        require(not producer.set(signal_id{}), "reject an invalid ID before incrementing the count");
+        require(producer.set(signal_id{2}), "publish with no sleepers");
+        require(not producer.set(signal_id{2}), "a duplicate must leave the count unchanged");
+        require(producer.set(signal_id{3}), "publish into the same tree");
+
+        signal_id hint;
+        require(consumer.select(hint).valid(), "consume the first signal");
+        require(not state.signals_.try_register_waiter(), "the second signal must keep selectors awake");
+        require(consumer.select(hint, 1s).valid(), "consume the last signal through a timed call");
+        require(state.signals_.try_register_waiter(), "the count must return to zero after both signals drain");
+        require(producer.set(signal_id{4}), "republish after the drain");
+        require(consumer.select(hint) == signal_id{4}, "the next signal must drain normally");
+        require(state.signals_.try_register_waiter(), "the next drain must allow sleep again");
+    }
+
+
+    struct pause_before_futex
+    {
+        using duration = std::chrono::steady_clock::duration;
+        using time_point = std::chrono::time_point<pause_before_futex>;
+
+        static inline std::binary_semaphore registered{0};
+        static inline std::binary_semaphore resume{0};
+
+        static time_point now() noexcept
+        {
+            // The shared waiter reads the clock after registering to sleep.
+            registered.release();
+            static_cast<void>(resume.try_acquire_for(3s));
+            return time_point{};
+        }
+    };
+
+
+    void wake_before_kernel_wait(bool stop)
+    {
+        using namespace bcpp::concurrency;
+        using test_support::require;
+        using clock = pause_before_futex;
+
+        detail::process_shared_blocking_state storage;
+        detail::blocking_state<process_sharing::process_shared> state{storage};
+        std::binary_semaphore returned{0};
+        bool retry = false;
+        std::jthread worker([&]
+        {
+            retry = state.wait_until(clock::time_point{} + 5s);
+            returned.release();
+        });
+
+        require(clock::registered.try_acquire_for(2s), "the waiter must register before the wake");
+        if (stop)
+            state.stop();
+        else
+            state.increment_signal_count(0);
+        clock::resume.release();
+
+        auto prompt = returned.try_acquire_for(2s);
+        if (not prompt)
+            state.stop();
+        worker.join();
+        require(prompt, "a completed wake must invalidate the kernel wait value");
+        require(retry == (not stop), "only publication should cause another scan");
+        if (not stop)
+            state.decrement_signal_count(0);
+    }
+
+
     void ordinary_select_remains_immediate()
     {
         blocking_signal_set<0> signals{64};
@@ -102,44 +215,48 @@ namespace
 
 
     template <std::size_t tree_depth>
-    void non_empty_tree_count_tracks_physical_trees()
+    void initialize_shared_state_from_populated_trees()
     {
-        constexpr auto treeCapacity = test_support::signal_tree<tree_depth>::capacity;
-        blocking_signal_set<tree_depth> signals{treeCapacity * 2};
-        auto first = bcpp::concurrency::signal_id{1};
-        auto second = bcpp::concurrency::signal_id{2};
-        auto otherTree = bcpp::concurrency::signal_id{treeCapacity + 1};
+        using namespace bcpp::concurrency;
+        using test_support::require;
+        using set_type = shared_signal_set<tree_depth, bcpp::synchronization_mode::blocking>;
+        constexpr auto capacity = set_type::tree_type::capacity;
+        std::array<typename set_type::tree_type, 3> trees;
+        typename set_type::shared_state_type state;
 
-        test_support::require(signals.non_empty_tree_count() == 0,
-                "new blocking signal set must have zero nonempty trees");
-        test_support::require(signals.set(first), "first physical tree must accept a signal");
-        test_support::require(signals.non_empty_tree_count() == 1,
-                "first signal must increment the nonempty-tree count");
-        test_support::require(not signals.set(first), "duplicate signal must remain idempotent");
-        test_support::require(signals.non_empty_tree_count() == 1,
-                "duplicate signal must not increment the nonempty-tree count");
-        test_support::require(signals.set(second), "same physical tree must accept another signal");
-        test_support::require(signals.non_empty_tree_count() == 1,
-                "additional signal in one tree must not increment the tree count");
-        test_support::require(signals.set(otherTree), "second physical tree must accept a signal");
-        test_support::require(signals.non_empty_tree_count() == 2,
-                "second physical tree must increment the nonempty-tree count");
+        {
+            set_type previous{trees, state};
+            previous.stop();
+            set_type attached{trees, state};
+            require(not state.signals_.try_register_waiter(), "ordinary attachment must preserve stop");
+        }
 
-        auto hint = bcpp::concurrency::signal_id{0};
-        test_support::require(signals.select(hint).valid(), "first signal must be selectable");
-        test_support::require(signals.non_empty_tree_count() == 2,
-                "selecting from a still-nonempty tree must preserve the tree count");
-        test_support::require(signals.select(hint).valid(), "second signal must be selectable");
-        test_support::require(signals.non_empty_tree_count() == 1,
-                "selecting the final signal in one tree must decrement the tree count");
-        test_support::require(signals.select(hint).valid(), "other tree signal must be selectable");
-        test_support::require(signals.non_empty_tree_count() == 0,
-                "draining every tree must restore a zero tree count");
+        // Exercise every root lane, an empty tree, and two bits in the last lane.
+        for (std::size_t id = 0; id < capacity; ++id)
+            trees[0].set(signal_id{id});
+        trees[2].set(signal_id{capacity - 2});
+        trees[2].set(signal_id{capacity - 1});
+
+        set_type::initialize_shared_state(trees, state);
+        set_type signals{trees, state};
+        for (std::size_t id = 0; id < capacity; ++id)
+        {
+            signal_id hint{id};
+            require(signals.select(hint) == signal_id{id}, "initialization must preserve every ready ID");
+        }
+
+        signal_id hint{3 * capacity - 2};
+        require(signals.select(hint) == signal_id{3 * capacity - 2}, "preserve the last tree's offset");
+        require(not state.signals_.try_register_waiter(), "the final signal must still prevent sleep");
+        require(signals.select(hint, 1s) == signal_id{3 * capacity - 1}, "drain the last signal");
+        require(state.signals_.try_register_waiter(), "initialization must clear stop and balance the full population");
+        require(signals.set(signal_id{7}), "publish after draining the restored set");
+        require(signals.select(hint, 1s) == signal_id{7}, "consume a new publication after restart");
     }
 
 
     template <std::size_t tree_depth>
-    void blocking_set_counts_preloaded_trees()
+    void blocking_set_drains_preloaded_trees()
     {
         using signal_set = blocking_signal_set<tree_depth>;
         using bcpp::concurrency::signal_id;
@@ -151,21 +268,19 @@ namespace
         trees[2].set(signal_id{3});
 
         signal_set signals{trees};
-        require(signals.non_empty_tree_count() == 2, "count each populated tree once");
 
         signal_id hint{0};
         require(signals.select(hint) == signal_id{1}, "first preloaded signal must be selectable");
-        require(signals.non_empty_tree_count() == 2, "the first tree still contains a signal");
         require(signals.select(hint) == signal_id{2}, "second preloaded signal must be selectable");
-        require(signals.non_empty_tree_count() == 1, "only the last tree should remain populated");
         require(signals.select(hint) == signal_id{2 * signal_set::tree_type::capacity + 3},
                 "the last preloaded signal must include its tree offset");
-        require(signals.non_empty_tree_count() == 0, "all preloaded trees must drain");
+        require(not signals.select(hint).valid(), "all preloaded trees must drain");
 
-        require(signals.set(signal_id{7}), "republish into a drained tree");
-        require(signals.non_empty_tree_count() == 1, "republishing must restore the wakeup count");
-        require(signals.select(hint, 1s) == signal_id{7}, "timed selection must consume the new signal");
-        require(signals.non_empty_tree_count() == 0, "timed selection must balance the count");
+        auto ready = signal_id{2 * signal_set::tree_type::capacity + 7};
+        require(signals.set(ready), "republish into the last tree");
+        require(not signals.set(ready), "reject a duplicate in the last tree");
+        require(signals.select(hint, 1s) == ready, "timed selection must consume the new signal");
+        require(not signals.select(hint).valid(), "each publication must drain exactly once");
     }
 
 
@@ -191,6 +306,7 @@ namespace
 
         static inline std::binary_semaphore reserved{0};
         static inline std::binary_semaphore resume{0};
+        static inline bool resumed = false;
 
         template <bcpp::concurrency::branch_node_traits_concept Traits>
         std::size_t select(Traits traits, std::uint64_t hint, std::uint64_t counters) noexcept
@@ -200,7 +316,7 @@ namespace
             {
                 reserved.release();
                 // Let the test finish even if the other selector never times out.
-                static_cast<void>(resume.try_acquire_for(2s));
+                resumed = resume.try_acquire_for(2s);
             }
             return fairness_selector::select(traits, hint, counters);
         }
@@ -225,15 +341,14 @@ namespace
         auto started = std::chrono::steady_clock::now();
         auto selected = signals.select(hint, 5ms);
         auto elapsed = std::chrono::steady_clock::now() - started;
-        auto stillReserved = signals.non_empty_tree_count() == 1;
         selector::resume.release();
         owner.join();
 
-        test_support::require(stillReserved, "timeout must not depend on the first selector finishing");
+        test_support::require(selector::resumed, "timeout must not depend on the first selector finishing");
         test_support::require(not selected.valid() && not hint.valid() && elapsed >= 5ms,
                 "second selector must time out with an invalid signal and hint");
-        test_support::require(claimed == ready && signals.non_empty_tree_count() == 0,
-                "first selector must consume the reserved signal and balance the count");
+        test_support::require(claimed == ready && not signals.select(hint).valid(),
+                "first selector must consume the only reserved signal");
     }
 
 
@@ -265,10 +380,8 @@ namespace
 
         require(claimed == signal_id{0} && hint == signal_id{64},
                 "the retry must choose a live leaf and discard the failed attempt's hint state");
-        require(signals.non_empty_tree_count() == 1, "the republished tree must still be counted");
         require(signals.select(hint) == signal_id{64}, "the last publication must remain selectable");
-        require(not signals.select(hint).valid() && signals.non_empty_tree_count() == 0,
-                "each publication must drain once and balance the wakeup count");
+        require(not signals.select(hint).valid(), "each publication must drain exactly once");
     }
 
 
@@ -311,8 +424,8 @@ namespace
                 "one nonempty transition must release every selector needed to drain the tree");
         test_support::require(selectedMask.load() == 0xfull,
                 "concurrent selectors must consume each published signal exactly once");
-        test_support::require(signals.non_empty_tree_count() == 0,
-                "concurrent drain must restore a zero tree count");
+        bcpp::concurrency::signal_id hint;
+        test_support::require(not signals.select(hint).valid(), "all signals must have drained");
     }
 
 
@@ -395,8 +508,8 @@ namespace
         for (auto const & selected : selectedPerShard)
             test_support::require(selected.load(std::memory_order_relaxed) == repetitionCount,
                     "every physical tree transition must be selected exactly once");
-        test_support::require(signals.non_empty_tree_count() == 0,
-                "concurrent physical-tree transitions must leave the shared count balanced");
+        bcpp::concurrency::signal_id hint;
+        test_support::require(not signals.select(hint).valid(), "all signals must have drained");
     }
 
 
@@ -428,8 +541,8 @@ namespace
         selector.join();
 
         test_support::require(not failed.load(), "repeated empty transitions must not lose a wake");
-        test_support::require(signals.non_empty_tree_count() == 0,
-                "repeated transitions must leave the nonempty-tree count balanced");
+        bcpp::concurrency::signal_id hint;
+        test_support::require(not signals.select(hint).valid(), "all signals must have drained");
     }
 
 
@@ -440,6 +553,10 @@ int main()
 {
     return test_support::run_suite([]
     {
+        test_support::run("publisher paused before wake", publisher_paused_before_wake);
+        test_support::run("signal count balance", signal_count_balance);
+        test_support::run("publication before kernel wait", [] { wake_before_kernel_wait(false); });
+        test_support::run("stop before kernel wait", [] { wake_before_kernel_wait(true); });
         test_support::run("ordinary blocking-set select", ordinary_select_remains_immediate);
         test_support::run("timed select of ready signal", timed_select_returns_ready_signal);
         test_support::run("timed select wakes for set", [] { timed_select_wakes_for_set(5s); });
@@ -453,15 +570,15 @@ int main()
         });
         test_support::run("stop wakes timed select", stop_wakes_timed_select);
         test_support::run("zero timeout is immediate selection", zero_timeout_is_one_immediate_attempt);
-        test_support::run("signal_set<0> physical-tree count",
-                non_empty_tree_count_tracks_physical_trees<0>);
-        test_support::run("signal_set<1> physical-tree count",
-                non_empty_tree_count_tracks_physical_trees<1>);
-        test_support::run("signal_set<2> physical-tree count",
-                non_empty_tree_count_tracks_physical_trees<2>);
-        test_support::run("signal_set<0> preloaded trees", blocking_set_counts_preloaded_trees<0>);
-        test_support::run("signal_set<1> preloaded trees", blocking_set_counts_preloaded_trees<1>);
-        test_support::run("signal_set<2> preloaded trees", blocking_set_counts_preloaded_trees<2>);
+        test_support::run("shared_signal_set<0> explicit initialization",
+                initialize_shared_state_from_populated_trees<0>);
+        test_support::run("shared_signal_set<1> explicit initialization",
+                initialize_shared_state_from_populated_trees<1>);
+        test_support::run("shared_signal_set<2> explicit initialization",
+                initialize_shared_state_from_populated_trees<2>);
+        test_support::run("signal_set<0> preloaded trees", blocking_set_drains_preloaded_trees<0>);
+        test_support::run("signal_set<1> preloaded trees", blocking_set_drains_preloaded_trees<1>);
+        test_support::run("signal_set<2> preloaded trees", blocking_set_drains_preloaded_trees<2>);
         test_support::run("timed select timeout", timed_select_honors_timeout);
         test_support::run("publication during a root reservation", publication_during_reservation);
         test_support::run("private timed select during a reservation", []

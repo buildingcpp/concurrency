@@ -8,7 +8,7 @@ different question.
 | Exercise | What a pass establishes for that run |
 |---|---|
 | [Soak test](#soak-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
-| [Regression tests](#regression-tests) | Two specific races completed with the expected ID, hint, wakeup count and contract lifetime. |
+| [Regression tests](#regression-tests) | Two specific races completed with the expected IDs, hint and contract lifetime. |
 | [Forced interleavings](#forced-interleavings) | Eight chosen orderings inside the implementation produced the expected results. |
 | [Deliberate regressions](#deliberate-regressions) | The regression tests detected two known defects introduced in temporary copies. |
 
@@ -68,7 +68,7 @@ cumulative counters only.
   pauses a selector after it claims the last root count. Another selector
   initially misses. The test rejects a duplicate of 128, publishes 0 and 64,
   then takes 128. The paused selector must retry with the new counters, take
-  0 and leave hint 64. The tree count must be one until 64 drains it.
+  0 and leave hint 64. The next selection must take 64 and drain the tree.
 - [Generation and reuse](../src/test/generation_test.cpp) fills all slots.
   A contract reschedules itself and requests release. Release takes precedence.
   While its release handler is paused, another schedule must leave no work

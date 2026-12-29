@@ -1,13 +1,17 @@
 #pragma once
 
 #include "./fairness_selector.h"
-#include "./blocking_state.h"
 #include "./signal_id.h"
 #include "./signal_tree.h"
 
 #include <include/non_copyable.h>
 #include <include/synchronization_mode.h>
 
+#ifndef BCPP_CONCURRENCY_POLLING_ONLY
+#include "./blocking_state.h"
+#endif
+
+#include <bit>
 #include <cassert>
 #include <chrono>
 #include <cstddef>
@@ -15,6 +19,20 @@
 #include <span>
 #include <type_traits>
 #include <vector>
+
+
+namespace bcpp::concurrency::detail
+{
+    struct no_blocking_state
+    {
+        constexpr explicit no_blocking_state(std::size_t) noexcept {}
+    };
+
+#ifdef BCPP_CONCURRENCY_POLLING_ONLY
+    struct process_shared_blocking_state;
+    template <process_sharing> class blocking_state;
+#endif
+}
 
 
 namespace bcpp::concurrency
@@ -41,10 +59,14 @@ namespace bcpp::concurrency
 
         constexpr signal_set(std::size_t capacity) requires (sharing == process_sharing::process_private);
 
-        constexpr explicit signal_set(std::span<tree_type>) noexcept
+        constexpr explicit signal_set(std::span<tree_type>) noexcept(not blocking)
             requires ((not blocking) || (sharing == process_sharing::process_private));
 
         signal_set(std::span<tree_type>, shared_state_type &) noexcept
+            requires (blocking && (sharing == process_sharing::process_shared));
+
+        // Requires consistent trees and exclusive access, including no suspended operations.
+        static void initialize_shared_state(std::span<tree_type const>, shared_state_type &) noexcept
             requires (blocking && (sharing == process_sharing::process_shared));
 
         static constexpr std::size_t required_tree_count(std::size_t capacity) noexcept
@@ -62,7 +84,6 @@ namespace bcpp::concurrency
 
         void stop() noexcept requires (blocking);
 
-        std::uint64_t non_empty_tree_count() const noexcept requires (blocking);
         constexpr std::uint64_t max() const noexcept {return (capacity_ - 1ull);}
 
     private:
@@ -71,6 +92,21 @@ namespace bcpp::concurrency
 
         static constexpr std::uint64_t tree_capacity = tree_type::capacity;
         static constexpr std::uint64_t tree_capacity_mask = tree_capacity - 1ull;
+
+        static std::uint64_t initial_signal_count(tree_type const & tree) noexcept requires (blocking)
+        {
+            using root = node_traits<tree_depth>;
+            auto word = tree.node_.back().value_.load(std::memory_order_relaxed);
+            if constexpr (root::is_leaf)
+                return std::popcount(word);
+            else
+            {
+                std::uint64_t signals = 0;
+                for (std::size_t lane = 0; lane < root::lanes_per_node; ++lane)
+                    signals += (word >> (lane * root::lane_width)) & lane_traits<tree_depth>::capacity;
+                return signals;
+            }
+        }
 
         std::vector<tree_type>                  ownedSignalTrees_;
         std::span<tree_type>                    signalTrees_;
@@ -98,7 +134,8 @@ constexpr bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 ) requires (sharing == process_sharing::process_private) :
     ownedSignalTrees_(required_tree_count(capacity)),
     signalTrees_(ownedSignalTrees_),
-    capacity_(signalTrees_.size() * tree_capacity)
+    capacity_(signalTrees_.size() * tree_capacity),
+    blockingState_(signalTrees_.size())
 {
 }
 
@@ -108,14 +145,16 @@ template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurr
 constexpr bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
 (
     std::span<tree_type> signalTrees
-) noexcept requires ((not blocking) || (sharing == process_sharing::process_private)) :
+) noexcept(not blocking) requires ((not blocking) || (sharing == process_sharing::process_private)) :
     signalTrees_(signalTrees),
-    capacity_(signalTrees_.size() * tree_capacity)
+    capacity_(signalTrees_.size() * tree_capacity),
+    blockingState_(signalTrees_.size())
 {
-    assert((not signalTrees_.empty()));
+    assert(not signalTrees_.empty());
 
     if constexpr (blocking)
-        blockingState_.attach(signalTrees_);
+        for (std::size_t treeId = 0; treeId < signalTrees_.size(); ++treeId)
+            blockingState_.initialize_signal_count(treeId, initial_signal_count(signalTrees_[treeId]));
 }
 
 
@@ -130,8 +169,26 @@ inline bcpp::concurrency::signal_set<tree_depth, mode, sharing>::signal_set
     capacity_(signalTrees_.size() * tree_capacity),
     blockingState_(blockingState)
 {
-    assert((not signalTrees_.empty()));
+    assert(not signalTrees_.empty());
 }
+
+
+#ifndef BCPP_CONCURRENCY_POLLING_ONLY
+//==============================================================================
+template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
+inline void bcpp::concurrency::signal_set<tree_depth, mode, sharing>::initialize_shared_state
+(
+    std::span<tree_type const> signalTrees,
+    shared_state_type & blockingState
+) noexcept requires (blocking && (sharing == process_sharing::process_shared))
+{
+    assert(not signalTrees.empty());
+    std::uint64_t signals = 0;
+    for (auto const & tree : signalTrees)
+        signals += initial_signal_count(tree);
+    blockingState.signals_.initialize(signals);
+}
+#endif
 
 
 #include "./validation/signal_set.h"
@@ -149,13 +206,15 @@ inline bool bcpp::concurrency::signal_set<tree_depth, mode, sharing>::set
 
     auto treeId = signalId.value_ / tree_capacity;
     auto localSignal = signal_id{signalId.value_ & tree_capacity_mask};
-    auto result = signalTrees_[treeId].set(localSignal);
-
     if constexpr (blocking)
-        if (result.transition_ == tree_type::set_transition::transitioned_from_empty)
-            blockingState_.increment();
+        blockingState_.increment_signal_count(treeId);
 
-    return result.setSuccessful_;
+    auto published = signalTrees_[treeId].set(localSignal).setSuccessful_;
+    if constexpr (blocking)
+        if (not published)
+            blockingState_.decrement_signal_count(treeId);
+
+    return published;
 }
 
 
@@ -181,15 +240,14 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     for (auto scanned = 0ull; scanned < scanCount; ++scanned)
     {
         auto offset = treeId * tree_capacity;
-        auto [selected, transition] = signalTrees_[treeId].template select<Selector>(localHint);
+        auto selected = signalTrees_[treeId].template select<Selector>(localHint).signal_;
 
-        if ((selected.valid()))
+        if (selected.valid())
         {
             if constexpr (blocking)
-                if (transition == tree_type::select_transition::transitioned_to_empty)
-                    blockingState_.decrement();
+                blockingState_.decrement_signal_count(treeId);
 
-            if ((localHint.valid()))
+            if (localHint.valid())
             {
                 hint = signal_id{offset + localHint.value_};
             }
@@ -235,7 +293,7 @@ inline bcpp::concurrency::signal_id bcpp::concurrency::signal_set<tree_depth, mo
     {
         if (auto selected = select<Selector>(hint); selected.valid())
             return selected;
-        // A reservation can keep the wait predicate true after the last signal is claimed.
+        // The count can stay positive after the last signal is claimed.
         if (clock::now() >= deadline)
             return {};
         if (not blockingState_.wait_until(deadline))
@@ -251,14 +309,4 @@ inline void bcpp::concurrency::signal_set<tree_depth, mode, sharing>::stop
 ) noexcept requires (blocking)
 {
     blockingState_.stop();
-}
-
-
-//==============================================================================
-template <std::size_t tree_depth, bcpp::synchronization_mode mode, bcpp::concurrency::process_sharing sharing>
-inline std::uint64_t bcpp::concurrency::signal_set<tree_depth, mode, sharing>::non_empty_tree_count
-(
-) const noexcept requires (blocking)
-{
-    return blockingState_.count();
 }

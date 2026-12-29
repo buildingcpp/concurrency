@@ -187,7 +187,9 @@ For [low-latency polling](../../../../README.md#polling-and-blocking), run
 `select(hint)` in a loop on a dedicated core. The default nonblocking set
 skips wakeup accounting entirely. If a producer sets the first bit in an
 empty multi-level tree and pauses before [updating the root](#publication-and-reservation),
-a poll can still find the tree empty.
+a poll can still find the tree empty. A polling-only translation unit can
+define `BCPP_CONCURRENCY_POLLING_ONLY` before the first library include to
+exclude the blocking implementation and its CV and Linux futex headers.
 
 For general-purpose applications, blocking mode lets idle workers sleep
 without dedicating a core to each worker.
@@ -197,64 +199,95 @@ without dedicating a core to each worker.
 waiting and retries until the deadline or `stop()`. A nonpositive timeout
 makes one attempt.
 
-**Known limitation.** A parked worker can time out with a signal ready
-if another publisher pauses before [updating the wakeup count](#wakeup-accounting).
-For periodic checks, call `select(hint, timeout)` in a loop while the
-worker should keep running. Each call scans the trees before waiting.
-Retry even if `non_empty_tree_count()` still reports zero.
-
 `stop()` permanently disables waiting and wakes waiters. Ready signals
 remain selectable. A racing select can return a signal or observe stop
 and return invalid. Stop and join waiters before destroying the set.
 
 ### Wakeup accounting
 
-A physical tree contributes one while its root has available selections.
-The caller updates the signed wakeup count **after** the tree operation
-reports a transition. An update is pending from the moment the root
-changes between empty and nonempty until the caller applies its increment
-or decrement.
+Blocking sets increment the outstanding signal count **before** calling
+`tree.set()` for a valid ID. A duplicate undoes that increment. Every
+successful selection decrements the count, whether the caller used a
+timeout or polled. A successful setter has no work left after publication.
 
-```text
-wakeup count = number of nonempty roots − pending increments + pending decrements
-```
+Process-private sets keep one 64-byte aligned counter per physical tree.
+Publishers and selectors update only the counter for the tree they use.
+An idle selector holds the condition variable's mutex and registers on
+each tree in turn. It sleeps only if all registrations succeed. A publisher
+on a tree already checked must acquire the same mutex to wake the selector
+before publishing. Process-shared sets use one counter for the whole set.
 
-Once all updates complete, the count equals the number of nonempty roots
-regardless of update order. The public `non_empty_tree_count()` reports
-the signed count clamped to zero.
+The low 61 bits of [the state word](../blocking_state.h) hold the count.
+The top bit records that one or more selectors may be waiting. A selector
+can set that bit only while the count is zero. If a publisher increments
+the count first, the selector yields and scans again. If the selector
+registers first, the publisher wakes waiters before updating the tree.
 
-Consider one initially empty tree. Only a wakeup-count increment from
-zero to one triggers a work notification in either blocking mode.
+The bit stays set through the wake. If A pauses after incrementing the
+count but before notifying, B also sees the bit and can wake the waiters.
+The count stays positive while the publishers clear the bit, preventing
+new waiters from registering on that counter. A timeout or a partial scan
+can leave wait bits set and cause extra notifications later.
 
-| Operation | Nonempty roots | Signed wakeup count |
-|---|---:|---:|
-| A publishes the first signal and pauses before incrementing. | 1 | 0 |
-| A consumer takes that signal and decrements. | 0 | −1 |
-| A second consumer scans the empty tree and waits. | 0 | −1 |
-| B publishes another signal, increments from −1 to 0 and returns. | 1 | 0 |
-| A resumes, increments from 0 to 1 and notifies waiters. | 1 | 1 |
+On Linux the shared futex compares the upper 32 bits of the same atomic
+word. Two additional flags indicate a wake in progress and permanent
+stop. A publisher sets the wake flag before calling the kernel and clears
+both wake and wait flags afterwards. A process delayed between registration
+and the system call can only sleep again if a selector has registered on
+an idle set. The wait no longer depends on a sequence number.
 
-While A is paused, a fresh scan can select B's signal even though the
-count reads zero. B's successful return alone gives a parked worker
-no bound on wakeup latency.
-
-A pending decrement can also leave the count positive after the last
-selection has been reserved. A timed selector can then retry until its
-deadline even though a scan finds no work.
+A positive count can include a setter that has yet to reach the root, a
+duplicate awaiting cancellation, or a selection in progress. During this
+window every idle selector can keep yielding and retrying. A suspended
+participant can extend that CPU use until it resumes, the deadline expires
+or the caller stops waiting. A thread suspended while holding the private
+wait mutex can delay other participants. There is no wake latency bound.
 
 ### External storage
 
+The tree tracks readiness. The application owns the storage, the meaning
+of each ID and any record of which thread or process owns a resource.
 Supply a nonempty span of live trees and keep it alive through the last
-operation. For blocking sets, all participants must share the wakeup state.
+operation. For blocking sets, all participants must use the same wakeup state.
 
 - **Process-private.** Trees may already hold signals. Finish all pending
   operations and give the [constructor](../signal_set.h) exclusive access to
-  the span. It checks each root once and counts each nonempty tree once.
+  the span. A blocking set allocates its counters at construction, even
+  for one tree, and initializes each count from the corresponding root.
+  This constructor can throw on allocation failure.
   After attachment, publish and select through that same blocking set.
-- **Process-shared.** Start with empty trees and a fresh `shared_state_type`
-  in shared memory. Each process attaches to the same objects. Attaching
-  leaves the shared count unchanged. See the
-  [fork example](../../../test/signal_tree/process_shared_signal_set_test.cpp).
+- **Process-shared.** Place the trees and a `shared_state_type` in shared
+  memory. Empty trees and a freshly constructed state are ready to use.
+  Each process attaches with `set_type signals{trees, state}`. Attachment
+  preserves the count, waiting flags and stop state.
+
+### Initializing shared blocking state
+
+For preloaded trees or a clean restart, one owner can initialize the
+blocking state before allowing any process to attach.
+
+```cpp
+using set_type = bcpp::concurrency::shared_signal_set<1, bcpp::synchronization_mode::blocking>;
+set_type::initialize_shared_state(trees, state);
+```
+
+**Exclusive access is required.** No setter, selector or waiter may still
+be active or able to resume an earlier operation. The application must
+ensure that the trees are internally consistent and synchronize startup
+of the participating processes. See the
+[fork example](../../../test/signal_tree/process_shared_signal_set_test.cpp).
+
+Initialization reads one root per tree. At depth zero it counts set bits.
+At greater depths it sums the root's child counters. It replaces the
+blocking count and clears the wait, wake and stop flags. All tree nodes
+remain unchanged.
+
+If a process exits midway through a tree update, a root can disagree with
+its leaves. The application must resolve any outstanding ownership and
+provide consistent trees before initialization. Signal Tree has no record
+of the failed process or of work it may have completed. When upgrading,
+use compatible tree storage and construct a new blocking state for the
+new protocol.
 
 [Tests and benchmarks](TESTING.md) · [Open design questions](FUTURE_WORK.md)
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Blocking signal sets wake waiting selectors before publishing a signal.
+  A pending operation can keep selectors yielding until it completes.
+- Process-private blocking sets allocate one counter per physical tree.
+  The constructor taking a span of trees can now throw on allocation failure.
+- Removed the blocking set's `non_empty_tree_count()` diagnostic.
+- Added [explicit initialization of shared blocking state](src/library/signal_tree/doc/README.md#initializing-shared-blocking-state)
+  over consistent, inactive trees. The blocking protocol changed. Rebuild
+  all participants together and construct a new shared blocking state.
+
 ## 0.1.0
 
 First source release of Building C++ Concurrency for Linux and C++20.
