@@ -43,7 +43,11 @@ correctness or guarantees a maximum response time.
 
 **Blocking mode is for general-purpose applications.** Idle workers can
 sleep and share CPU time with other threads. There is no need to dedicate
-cores or set thread affinity. The trade-off is additional wakeup latency.
+cores or set thread affinity. Waking a thread adds latency.
+Blocking signal sets [wake registered
+selectors before publishing](src/library/signal_tree/doc/README.md#wakeup-accounting).
+After publication, a selector can take the signal even if the publisher
+is suspended. A pending operation can keep idle selectors yielding.
 
 ## Signal Tree beyond scheduling
 
@@ -59,7 +63,7 @@ to see where availability tracking ends and ownership begins.
 The libraries target Linux with C++20 and CMake 3.21 or later.
 
 Pin a release tag in your application's `CMakeLists.txt`. This example uses
-the `v0.1.0` tag and assumes that your source file is named `main.cpp`.
+the `v0.2.0` tag and assumes that your source file is named `main.cpp`.
 
 ```cmake
 cmake_minimum_required(VERSION 3.21)
@@ -68,7 +72,7 @@ project(example LANGUAGES CXX)
 include(FetchContent)
 FetchContent_Declare(bcpp_concurrency
     GIT_REPOSITORY https://github.com/buildingcpp/concurrency.git
-    GIT_TAG refs/tags/v0.1.0
+    GIT_TAG refs/tags/v0.2.0
 )
 FetchContent_MakeAvailable(bcpp_concurrency)
 
@@ -83,12 +87,15 @@ uses `add_subdirectory`.
 
 During 0.x the public API and binary layout may change. Rebuild consumers
 when upgrading and use the same revision for processes sharing signal
-storage. Review the [changelog](CHANGELOG.md) before changing the pin.
+storage. **Process-shared blocking sets require a new blocking state
+when upgrading from v0.1.0.** See the [upgrade notes](CHANGELOG.md#upgrading-from-010)
+before changing the pin.
 
 ## Build and test
 
-The [validation report](validation/results/2026-12-27/README.md) lists the
-runs and their limits.
+The [validation report](validation/results/2026-12-29/README.md) compares
+the blocking protocols in v0.1.0 and v0.2.0 and includes the overnight
+run, forced interleavings and sanitizer logs.
 
 CMake fetches a pinned revision of [buildingcpp/include](https://github.com/buildingcpp/include)
 on first configure.
