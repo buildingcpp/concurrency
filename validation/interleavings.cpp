@@ -52,6 +52,7 @@ namespace probe
 
 // Keep the thread-local this_contract definition and the instrumented templates
 // in a single translation unit. No normally built library is linked here.
+#include <library/work_contract.h>
 #include <library/work_contract/work_contract_this.cpp>
 
 
