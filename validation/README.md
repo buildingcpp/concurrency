@@ -9,13 +9,13 @@ different question.
 |---|---|
 | [Soak test](#soak-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
 | [Regression tests](#regression-tests) | Two specific races completed with the expected IDs, hint and contract lifetime. |
-| [Forced interleavings](#forced-interleavings) | Eight chosen orderings inside the implementation produced the expected results. |
-| [Deliberate regressions](#deliberate-regressions) | The regression tests detected two known defects introduced in temporary copies. |
+| [Forced interleavings](#forced-interleavings) | Fourteen orderings include a publisher paused immediately after the tree update. |
+| [Deliberate regressions](#deliberate-regressions) | The regression tests detected three known defects introduced in temporary copies. |
 
 All commands start at the repository root. Use Linux with C++20 and
 CMake 3.21 or newer. See the [offline build instructions](../README.md#build-and-test)
-for the pinned dependency. The commit that adds the December report
-contains the same library code and tests as `9c8e225`, plus the replay tools.
+for the pinned dependency. To replay a historical run, use the revisions
+identified in its report.
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DCONCURRENCY_BUILD_LOCALITY=ON
@@ -87,10 +87,10 @@ proceed and what must happen when a thread resumes. They do not measure
 how often such pauses occur on [dedicated cores](../README.md#polling-and-blocking)
 or how long they last.
 
-[The driver](interleavings.cpp) uses [six pause points](pauses.patch) in a
+[The driver](interleavings.cpp) uses [pause points](pauses.patch) in a
 temporary copy. A named worker stops at one point until the controlling
 thread completes the competing operation. The [runner](run_interleavings.py)
-builds and runs 100 rounds of all eight schedules in each of three builds
+builds and runs 100 rounds of all fourteen schedules in each of three builds
 (optimized, ASan/UBSan and TSan). The regular library and CTest binaries
 contain none of these pauses.
 
@@ -102,10 +102,23 @@ contain none of these pauses.
 | 6 | A worker has selected a signal but has yet to increment the contract state | Release suppresses work and runs one release handler. A second worker finds no duplicate. |
 | 7 | A worker has cleared the execute flag with a follow-up pending | Release supersedes the pending work. The worker publishes one terminal action when resumed. |
 | 8 | A worker has cleared the execute flag with no follow-up pending | A new schedule runs immediately on another thread. Resuming the first worker leaves no extra signal. |
+| 9, 11, 13 | A private blocking set has published to the root at depth 0, 1 or 2 | A registered selector must take the ID without waiting for the publisher to resume. |
+| 10, 12, 14 | The same pauses on a process-shared set at depths 0, 1 and 2 | The futex waiter must take the ID under the same conditions. |
+
+The blocking cases alternate between the first and last of four physical
+trees. The selector registers on an empty set before the publisher starts.
+The publisher pauses immediately after `tree.set()`. The test gives the
+selector three seconds to report success, then resumes the publisher and
+checks for the exact ID and an empty set. The selector's own 15-second
+deadline cannot supply a successful retry in that window. The three seconds
+are a test timeout, not a bound on wakeup latency. Both wait mechanisms run
+in threads in one process. The [fork test](../src/test/signal_tree/process_shared_signal_set_test.cpp)
+separately checks delivery between processes.
 
 Use Python 3, GNU patch and a compiler with both sanitizer runtimes. If
 using an offline build, pass the unpacked include repository in place of
-`build/release/_deps/include-src`. This command also runs the two controls below.
+`build/release/_deps/include-src`. This command also runs the three controls below.
+The Clang Release job in [CI](../.github/workflows/ci.yml) runs this command.
 
 ```sh
 ASAN_OPTIONS=detect_leaks=0 python3 validation/run_interleavings.py build/release/_deps/include-src
@@ -113,13 +126,19 @@ ASAN_OPTIONS=detect_leaks=0 python3 validation/run_interleavings.py build/releas
 
 ## Deliberate regressions
 
+The [delayed wake control](delayed_wake.patch) moves the signal count
+increment and notification after the publication pause in the instrumented
+copy. The waiter must miss the test window and receive the ID when the
+publisher resumes. This isolates the ordering change without reconstructing
+the previous release.
+
 The runner applies [two changes](mutations.patch) to a second copy. One
 makes a failed selection change the live selector's hint state. The other
 offers a slot for reuse before the release handler returns. The patch limits
 the generation executable to the affected test so unrelated stress tests
 never run against the broken slot lifecycle.
 
-**Expect two failure messages in this section of the output.** Each altered
+**Expect three failure messages in this section of the output.** Each altered
 executable must exit with status 1 and report its specific failed check.
 An unexpected pass, a crash, a timeout or a different failure makes the
 runner fail.

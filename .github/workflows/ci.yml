@@ -58,6 +58,9 @@ jobs:
         run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --output-on-failure --no-tests=error ${{ matrix.test_options }}
+      - name: Replay forced interleavings and deliberate regressions
+        if: matrix.name == 'Clang Release'
+        run: python3 validation/run_interleavings.py build/_deps/include-src
       - name: Build and run a separate CMake consumer
         if: matrix.compiler == 'g++'
         run: |

@@ -2,6 +2,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <semaphore>
 #include <thread>
 #include <vector>
@@ -13,7 +14,7 @@
 
 namespace probe
 {
-    enum point { none, leaf, root, loaded, cleared, selected };
+    enum point { none, leaf, root, loaded, cleared, selected, registered, published };
 
     struct gate
     {
@@ -93,6 +94,59 @@ namespace
         assert(published.transition_ == tree_type::set_transition::transitioned_from_empty);
         assert(tree.select(otherHint).signal_ == signal_id{1});
         assert(not tree.select(otherHint).signal_.valid() && tree.empty());
+    }
+
+
+    void select_before_publisher_returns(auto & signals, signal_id id)
+    {
+        using namespace std::chrono_literals;
+        probe::gate registered, published;
+        std::binary_semaphore completed{0};
+        signal_id claimed;
+        auto waiter = probe::run(probe::registered, registered, [&]
+        {
+            signal_id hint;
+            claimed = signals.select(hint, 15s);
+            completed.release();
+        });
+
+        // The waiter has registered on an empty set. Its deadline must not
+        // provide the retry that discovers the signal.
+        registered.wait();
+        registered.resume.release();
+        auto publisher = probe::run(probe::published, published, [&] { assert(signals.set(id)); });
+        published.wait();
+        bool selected = completed.try_acquire_for(3s);
+        published.resume.release();
+        publisher.join();
+        waiter.join();
+
+        signal_id hint;
+        assert(claimed == id && not signals.select(hint).valid());
+        if (not selected)
+        {
+            std::fputs("[fail] waiter did not select before the publisher resumed\n", stderr);
+            std::exit(1);
+        }
+    }
+
+
+    template <std::size_t Depth>
+    void pause_after_publication(unsigned round)
+    {
+        using local_set = signal_set<Depth, bcpp::synchronization_mode::blocking>;
+        using shared_set = shared_signal_set<Depth, bcpp::synchronization_mode::blocking>;
+        constexpr auto capacity = local_set::tree_type::capacity;
+        constexpr std::size_t treeCount = 4;
+        signal_id id{(round % 2 == 0) ? 17 : (treeCount - 1) * capacity + 17};
+
+        local_set local{treeCount * capacity};
+        select_before_publisher_returns(local, id);
+
+        typename shared_set::tree_type trees[treeCount];
+        typename shared_set::shared_state_type state;
+        shared_set shared{trees, state};
+        select_before_publisher_returns(shared, id);
     }
 
 
@@ -217,6 +271,9 @@ int main()
         release_after_selection();
         request_after_execution(true);
         request_after_execution(false);
+        pause_after_publication<0>(round);
+        pause_after_publication<1>(round);
+        pause_after_publication<2>(round);
     }
-    std::puts("PASS 100 rounds x 8 forced schedules");
+    std::puts("PASS 100 rounds x 14 forced schedules (including 600 post-publication pauses)");
 }

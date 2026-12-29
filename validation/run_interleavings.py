@@ -1,4 +1,4 @@
-"""Replay the forced schedules and check two deliberate regressions in temporary copies."""
+"""Replay the forced schedules and check three deliberate regressions in temporary copies."""
 
 import argparse
 import os
@@ -12,12 +12,16 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
 
 
+def apply_patch(tree, name):
+    subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-i", HERE / (name + ".patch")],
+                   cwd=tree, check=True)
+
+
 def patched_copy(work, name):
     tree = work / name
     shutil.copytree(SRC / "library", tree / "library")
     shutil.copytree(SRC / "test", tree / "test")
-    subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-i", HERE / (name + ".patch")],
-                   cwd=tree, check=True)
+    apply_patch(tree, name)
     return tree
 
 
@@ -43,22 +47,25 @@ def main():
             subprocess.run(["./check"], cwd=tree, check=True, timeout=60,
                            env=dict(os.environ, UBSAN_OPTIONS="halt_on_error=1", TSAN_OPTIONS="halt_on_error=1"))
 
-        tree = patched_copy(work, "mutations")
-        for source, expected in [
-            ("test/signal_tree/blocking_signal_set_test.cpp",
+        apply_patch(tree, "delayed_wake")
+        mutations = patched_copy(work, "mutations")
+        for directory, sources, expected in [
+            (tree, [HERE / "interleavings.cpp"],
+             "[fail] waiter did not select before the publisher resumed"),
+            (mutations, ["test/signal_tree/blocking_signal_set_test.cpp", "library/work_contract/work_contract_this.cpp"],
              "[fail] the retry must choose a live leaf and discard the failed attempt's hint state"),
-            ("test/generation_test.cpp", "FAIL: the slot stays occupied during the release handler"),
+            (mutations, ["test/generation_test.cpp", "library/work_contract/work_contract_this.cpp"],
+             "FAIL: the slot stays occupied during the release handler"),
         ]:
-            print("Deliberate regression", source, flush=True)
-            subprocess.run([*common, "-O2", source, "library/work_contract/work_contract_this.cpp",
-                            "-o", "mutant"], cwd=tree, check=True)
-            result = subprocess.run(["./mutant"], cwd=tree, timeout=60, text=True,
+            print("Deliberate regression", Path(sources[0]).name, flush=True)
+            subprocess.run([*common, "-O2", *sources, "-o", "mutant"], cwd=directory, check=True)
+            result = subprocess.run(["./mutant"], cwd=directory, timeout=60, text=True,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             print(result.stdout, end="")
             failures = [line.strip() for line in result.stdout.splitlines()
                         if line.strip().startswith(("[fail]", "FAIL:"))]
             if result.returncode != 1 or failures != [expected]:
-                raise SystemExit(f"Unexpected result from {source} (exit {result.returncode})")
+                raise SystemExit(f"Unexpected result from {sources[0]} (exit {result.returncode})")
             print("PASS detected the expected regression (exit 1)", flush=True)
 
 
