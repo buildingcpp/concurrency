@@ -97,10 +97,29 @@ namespace
     }
 
 
-    void select_before_publisher_returns(auto & signals, signal_id id)
+    enum class publication { first, second };
+
+    void select_before_publisher_resumes(auto & signals, signal_id id, publication target)
     {
         using namespace std::chrono_literals;
         probe::gate registered, published;
+        auto pause_publisher = [&](signal_id value)
+        {
+            auto publisher = probe::run(probe::published, published, [&, value] { assert(signals.set(value)); });
+            published.wait();
+            return publisher;
+        };
+
+        std::jthread publisher;
+        if (target == publication::second)
+        {
+            // Consume A's signal while A is paused. In v0.1.0 this took
+            // the wakeup count to -1, so B's increment to zero missed the wake.
+            publisher = pause_publisher(signal_id{0});
+            signal_id hint;
+            assert(signals.select(hint) == signal_id{0});
+        }
+
         std::binary_semaphore completed{0};
         signal_id claimed;
         auto waiter = probe::run(probe::registered, registered, [&]
@@ -114,8 +133,11 @@ namespace
         // provide the retry that discovers the signal.
         registered.wait();
         registered.resume.release();
-        auto publisher = probe::run(probe::published, published, [&] { assert(signals.set(id)); });
-        published.wait();
+        if (target == publication::first)
+            publisher = pause_publisher(id);
+        else
+            assert(signals.set(id)); // B returns while A is still paused.
+
         bool selected = completed.try_acquire_for(3s);
         published.resume.release();
         publisher.join();
@@ -140,13 +162,16 @@ namespace
         constexpr std::size_t treeCount = 4;
         signal_id id{(round % 2 == 0) ? 17 : (treeCount - 1) * capacity + 17};
 
-        local_set local{treeCount * capacity};
-        select_before_publisher_returns(local, id);
+        for (auto target : {publication::first, publication::second})
+        {
+            local_set local{treeCount * capacity};
+            select_before_publisher_resumes(local, id, target);
 
-        typename shared_set::tree_type trees[treeCount];
-        typename shared_set::shared_state_type state;
-        shared_set shared{trees, state};
-        select_before_publisher_returns(shared, id);
+            typename shared_set::tree_type trees[treeCount];
+            typename shared_set::shared_state_type state;
+            shared_set shared{trees, state};
+            select_before_publisher_resumes(shared, id, target);
+        }
     }
 
 
@@ -275,5 +300,5 @@ int main()
         pause_after_publication<1>(round);
         pause_after_publication<2>(round);
     }
-    std::puts("PASS 100 rounds x 14 forced schedules (including 600 post-publication pauses)");
+    std::puts("PASS 100 rounds x 20 forced schedules (including 600 first and 600 second publications)");
 }
