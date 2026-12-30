@@ -27,6 +27,9 @@ namespace bcpp::concurrency
     template <std::size_t tree_size_v, signal_tree_wrap_policy wrap_policy_v>
     struct signal_tree_traits
     {
+        static_assert((tree_size_v == 0) || (wrap_policy_v == signal_tree_wrap_policy::wrap),
+                "no_wrap requires a depth-zero signal tree");
+
         static constexpr auto tree_size = tree_size_v;
         static constexpr auto wrapping = wrap_policy_v;
     };

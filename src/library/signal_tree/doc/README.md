@@ -170,7 +170,8 @@ leaf. Deeper trees let an empty-root check skip more IDs.
 Direct use of `signal_tree tree;` deduces `signal_tree<default_signal_tree_traits>`.
 Supply in-range IDs to `tree.set()`. A standalone leaf with
 `signal_tree_traits<0, signal_tree_wrap_policy::no_wrap>` can miss when
-all ready IDs precede the hint.
+all ready IDs precede the hint. Multi-level trees require `wrap` because a
+selector that reserves a child must finish its selection there.
 
 | Direct tree call | Result | `transition_` |
 |---|---|---|
