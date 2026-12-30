@@ -141,10 +141,10 @@ work_contract_group group; // balanced
 work_contract_group<work_contract_profile::low_latency> lowLatencyGroup;
 ```
 
-- The group owns a fixed number of slots. `balanced` follows Signal Set’s
-  default tree size (currently 512 slots). `low_latency` uses 64 slots per
-  tree. A request for 100 slots rounds up to 512 or 128 respectively. Even
-  a zero request creates one tree. Read `capacity()` for the actual count.
+- `capacity_` sets the exact number of contract slots. With `.capacity_ = 513`,
+  `capacity()` returns 513 and every contract ID is in `[0, 513)`. A zero-capacity
+  group always returns an empty handle from `create_contract()`. The default is 512 slots.
+  Both profiles use whole signal trees internally. Only configured slots are available.
 - Creation stores copy-constructible callables in `std::function` and may
   allocate. An exhausted group returns an empty handle. With concurrent
   workers, an initially scheduled contract can finish and release before

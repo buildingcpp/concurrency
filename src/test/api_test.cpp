@@ -65,13 +65,14 @@ void test_capacity(wc_test::suite & suite)
     work_contract_group<work_contract_profile::low_latency> zeroRequested({.capacity_ = 0});
     work_contract_group<work_contract_profile::low_latency> oneRequested({.capacity_ = 1});
     work_contract_group<work_contract_profile::low_latency> exactRequested({.capacity_ = 64});
-    work_contract_group<work_contract_profile::low_latency> roundedRequested({.capacity_ = 65});
 
     suite.check(defaultGroup.capacity() == 512, "the default group has 512 slots");
-    suite.check(zeroRequested.capacity() == 64, "zero capacity still allocates one subtree");
-    suite.check(oneRequested.capacity() == 64, "capacity rounds up to one subtree");
+    suite.check(zeroRequested.capacity() == 0 && not zeroRequested.create_contract([] {}),
+            "a zero-capacity group cannot create a contract");
+    auto only = oneRequested.create_contract([] {});
+    suite.check(oneRequested.capacity() == 1 && only && not oneRequested.create_contract([] {}),
+            "a one-slot group admits exactly one live contract");
     suite.check(exactRequested.capacity() == 64, "an exact subtree capacity is preserved");
-    suite.check(roundedRequested.capacity() == 128, "capacity rounds up across a subtree boundary");
 }
 
 
@@ -81,7 +82,7 @@ void test_creation_rotates_trees(wc_test::suite & suite)
     using namespace bcpp::concurrency;
     constexpr std::size_t width = 64;
     constexpr std::size_t treeCount = 3;
-    work_contract_group<width> group({.capacity_ = width * treeCount});
+    work_contract_group<width> group({.capacity_ = width * treeCount - 1});
     signal_id hint{0};
     std::size_t tree{};
     auto create = [&]
@@ -97,48 +98,62 @@ void test_creation_rotates_trees(wc_test::suite & suite)
         handles.push_back(create());
         rotated &= handles.back().is_valid() && group.execute_next_contract(hint) && tree == i % treeCount;
     }
-    suite.check(rotated, "creation rotates across three trees until the group is full");
+    suite.check(rotated, "creation rotates across all three trees, including the partial final tree");
 
-    // Leave two free slots in tree 1 and one in tree 2. The next search starts at full tree 0.
+    // The last allocation came from tree 1. Start at full tree 2 and wrap to tree 0.
+    handles[0].release();
+    handles[3].release();
     handles[1].release();
-    handles[4].release();
-    handles[2].release();
     wc_test::drain(group, hint);
     auto first = create();
-    suite.check(first && group.execute_next_contract(hint) && tree == 1, "creation skips a full starting tree");
+    suite.check(first && group.execute_next_contract(hint) && tree == 0, "creation skips a full starting tree");
     auto second = create();
-    suite.check(second && group.execute_next_contract(hint) && tree == 2, "creation resumes after the tree that supplied the slot");
+    suite.check(second && group.execute_next_contract(hint) && tree == 1, "creation resumes after the tree that supplied the slot");
 }
 
 
 //=============================================================================
+template <typename Group>
 void test_creation_and_exhaustion(wc_test::suite & suite)
 {
-    bcpp::concurrency::work_contract_group<64> group({.capacity_ = 65});
-    bcpp::concurrency::signal_id hint{0};
-    std::vector<bcpp::concurrency::work_contract> contracts;
-    bool allWithinCapacityValid = true;
-    contracts.reserve(group.capacity());
+    using namespace bcpp::concurrency;
+    constexpr auto requested = Group::signals_per_subtree_v + 1;
+    Group group({.capacity_ = requested});
+    signal_id hint{0};
+    std::vector<work_contract> contracts(requested);
+    work_contract_id id;
+    auto create = [&] {
+        return group.create_contract([&] { id = this_contract::get_id(); }, work_contract::initial_state::scheduled);
+    };
 
-    for (auto index = 0ull; index < group.capacity(); ++index)
+    suite.check(group.capacity() == requested, "capacity includes exactly one slot in the final tree");
+    for (std::size_t i = 0; i < requested; ++i)
     {
-        auto contract = group.create_contract([] {});
-        allWithinCapacityValid &= contract.is_valid();
-        contracts.push_back(std::move(contract));
+        auto contract = create();
+        if ((not contract) || (not group.execute_next_contract(hint)))
+        {
+            suite.check(false, "every requested slot can be created and executed");
+            return;
+        }
+        auto index = static_cast<std::uint64_t>(id);
+        if ((index >= requested) || contracts[index])
+        {
+            suite.check(false, "each live contract has a distinct ID below the requested capacity");
+            return;
+        }
+        contracts[index] = std::move(contract);
     }
-
-    suite.check(contracts.size() == 128, "all rounded-capacity slots can be allocated");
-    suite.check(allWithinCapacityValid, "every creation within capacity returns a valid handle");
 
     auto overflow = group.create_contract([] {});
     suite.check(not overflow.is_valid(), "creation fails cleanly when the group is full");
     suite.check(not overflow.release(), "a pool-exhaustion handle releases safely");
 
-    suite.check(contracts.back().release(), "a live slot accepts release");
-    suite.check(wc_test::drain(group, hint) == 1, "one executor action processes the release");
+    suite.check(contracts.back().release() && group.execute_next_contract(hint),
+            "the worker releases the only slot in the final tree");
 
-    auto replacement = group.create_contract([] {});
-    suite.check(replacement.is_valid(), "a processed release returns its slot to the pool");
+    auto replacement = create();
+    suite.check(replacement && group.execute_next_contract(hint) && id == work_contract_id{requested - 1},
+            "the next contract reuses the released slot in the final tree");
 }
 
 
@@ -223,7 +238,8 @@ int main()
     test_default_handle(suite);
     test_capacity(suite);
     test_creation_rotates_trees(suite);
-    test_creation_and_exhaustion(suite);
+    test_creation_and_exhaustion<bcpp::concurrency::work_contract_group<>>(suite);
+    test_creation_and_exhaustion<bcpp::concurrency::blocking_work_contract_group<64>>(suite);
     test_creation_exception_safety(suite);
     test_initial_state_and_empty_execution(suite);
     return suite.finish();

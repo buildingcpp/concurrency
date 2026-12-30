@@ -371,7 +371,7 @@ inline auto bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::c
     work_contract::initial_state initialState
 ) -> work_contract
 {
-    auto const treeCount = capacity() / signals_per_subtree;
+    auto const treeCount = available_set::required_tree_count(capacity());
     auto const firstTree = treeCount == 1 ? 0 : nextAvailableTreeIndex_.fetch_add(1, std::memory_order_relaxed) % treeCount;
     signal_id hint{firstTree * signals_per_subtree};
     auto selected = sharedState_->available_.template select<densest_child_selector>(hint);

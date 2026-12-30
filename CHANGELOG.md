@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Work Contract groups now admit exactly the configured number of live contracts.
+  Previous versions rounded capacity up to a whole signal tree. If an application
+  used those extra slots, request them explicitly. A capacity of zero admits no contracts.
+
 ## 0.2.0
 
 A blocking selector can take a published signal even if the publisher

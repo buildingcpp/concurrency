@@ -72,7 +72,7 @@ namespace bcpp::concurrency
         ) :
             signalSet_(capacity),
             available_(capacity),
-            contracts_(signalSet_.max() + 1ull)
+            contracts_(capacity)
         {
             for (auto index = 0ull; index < contracts_.size(); ++index)
                 available_.set(signal_id{index});
