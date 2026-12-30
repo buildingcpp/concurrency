@@ -150,7 +150,7 @@ larger counts, other hints and any state it carries down the tree.
 
 ## Capacity and storage
 
-`signal_set signals{n}` defaults to depth 1. It rounds up to whole trees,
+`signal_set signals{n}` uses the default Signal Tree depth (currently 1). It rounds up to whole trees,
 with a minimum of one. Valid IDs run from zero through `signals.max()`.
 Each node holds a 64-bit atomic aligned to 64 bytes.
 

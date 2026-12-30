@@ -6,7 +6,7 @@
 
 namespace bcpp::concurrency::compile_time_validation
 {
-    static_assert(std::same_as<decltype(signal_set{std::size_t{1}}), signal_set<1>>);
+    static_assert(std::same_as<decltype(signal_set{std::size_t{1}}), signal_set<default_signal_tree_traits::tree_size>>);
     static_assert(signal_set<0>::required_tree_count(0) == 1);
     static_assert(signal_set<0>::required_tree_count(1) == 1);
     static_assert(signal_set<0>::required_tree_count(tree<0>::capacity + 1) == 2);

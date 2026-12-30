@@ -41,7 +41,7 @@ namespace bcpp::concurrency
     //==============================================================================
     template
     <
-        std::size_t tree_depth,
+        std::size_t tree_depth = default_signal_tree_traits::tree_size,
         synchronization_mode mode = synchronization_mode::non_blocking,
         process_sharing sharing = process_sharing::process_private
     >
@@ -113,8 +113,6 @@ namespace bcpp::concurrency
         std::size_t                             capacity_;
         [[no_unique_address]] blocking_state_type blockingState_;
     };
-
-    signal_set(std::size_t) -> signal_set<1>;
 
     template
     <

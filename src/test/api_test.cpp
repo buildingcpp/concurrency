@@ -60,11 +60,12 @@ void test_default_handle(wc_test::suite & suite)
 //=============================================================================
 void test_capacity(wc_test::suite & suite)
 {
-    bcpp::concurrency::work_contract_group defaultGroup;
-    bcpp::concurrency::work_contract_group<64> zeroRequested({.capacity_ = 0});
-    bcpp::concurrency::work_contract_group<64> oneRequested({.capacity_ = 1});
-    bcpp::concurrency::work_contract_group<64> exactRequested({.capacity_ = 64});
-    bcpp::concurrency::work_contract_group<64> roundedRequested({.capacity_ = 65});
+    using namespace bcpp::concurrency;
+    work_contract_group defaultGroup;
+    work_contract_group<work_contract_profile::low_latency> zeroRequested({.capacity_ = 0});
+    work_contract_group<work_contract_profile::low_latency> oneRequested({.capacity_ = 1});
+    work_contract_group<work_contract_profile::low_latency> exactRequested({.capacity_ = 64});
+    work_contract_group<work_contract_profile::low_latency> roundedRequested({.capacity_ = 65});
 
     suite.check(defaultGroup.capacity() == 512, "the default group has 512 slots");
     suite.check(zeroRequested.capacity() == 64, "zero capacity still allocates one subtree");

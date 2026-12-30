@@ -128,10 +128,20 @@ to recheck application state as in the [blocking example](../../../executable/3_
 
 ## Creation and lifetime
 
-- The group owns a fixed number of slots. `work_contract_group<64>` rounds a
-  request for 100 slots up to 128. The default subtree and requested capacity
-  are both 512. Even a zero request creates one subtree. Read `capacity()`
-  for the actual count.
+Use `balanced` (the default) for general use. Try `low_latency` for short,
+frequently scheduled callbacks. With 512 slots, eight workers can select
+from eight smaller trees with `low_latency`. The same profiles work with
+`blocking_work_contract_group`.
+
+```cpp
+work_contract_group group; // balanced
+work_contract_group<work_contract_profile::low_latency> lowLatencyGroup;
+```
+
+- The group owns a fixed number of slots. `balanced` follows Signal Set’s
+  default tree size (currently 512 slots). `low_latency` uses 64 slots per
+  tree. A request for 100 slots rounds up to 512 or 128 respectively. Even
+  a zero request creates one tree. Read `capacity()` for the actual count.
 - Creation stores copy-constructible callables in `std::function` and may
   allocate. An exhausted group returns an empty handle. With concurrent
   workers, an initially scheduled contract can finish and release before

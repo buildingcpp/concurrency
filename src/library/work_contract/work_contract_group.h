@@ -29,6 +29,13 @@ namespace bcpp::concurrency
     static constexpr std::uint64_t default_work_contract_group_capacity = 512ull;
 
 
+    namespace work_contract_profile
+    {
+        inline constexpr std::size_t low_latency = tree_capacity_v<0>;
+        inline constexpr std::size_t balanced = signal_set<>::tree_type::capacity;
+    }
+
+
     //==============================================================================
     struct work_contract_group_configuration
     {
@@ -38,7 +45,7 @@ namespace bcpp::concurrency
 
     //==============================================================================
     // See doc/CONCURRENCY.md for slot state transitions and handle lifetime.
-    template <std::size_t signals_per_subtree = 512, synchronization_mode Mode = synchronization_mode::non_blocking>
+    template <std::size_t signals_per_subtree = work_contract_profile::balanced, synchronization_mode Mode = synchronization_mode::non_blocking>
     class work_contract_group :
         non_copyable,
         non_movable
@@ -245,7 +252,7 @@ namespace bcpp::concurrency
     work_contract_group(work_contract_group_configuration const &) -> work_contract_group<>;
 
 
-    template <std::size_t signals_per_subtree = 512>
+    template <std::size_t signals_per_subtree = work_contract_profile::balanced>
     using blocking_work_contract_group = work_contract_group<signals_per_subtree, synchronization_mode::blocking>;
 
 } // namespace bcpp::concurrency
