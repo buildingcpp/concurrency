@@ -597,9 +597,7 @@ inline void bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::s
 template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
 inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::release
 (
-    // generation-validated release.  returns false (and does nothing) if the slot
-    // has already been recycled -- i.e. the handle is stale.  otherwise sets the
-    // release (and schedule) flag and, if idle, the signal, so a worker runs it.
+    // Returns true only when this call sets the release flag for this generation.
     work_contract_id contractId,
     std::uint64_t generation
 ) noexcept

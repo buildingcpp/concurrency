@@ -287,6 +287,27 @@ namespace
     }
 
 
+    void self_release_before_external_release_cas()
+    {
+        work_contract_group<64> group({.capacity_ = 64});
+        signal_id hint{0};
+        unsigned releases{};
+        auto handle = group.create_contract([] { this_contract::release(); },
+                [&] { ++releases; }, initial_state::scheduled);
+
+        probe::gate loaded;
+        auto requester = probe::run(probe::loaded, loaded, [&] { assert(not handle.release()); });
+        loaded.wait();
+        assert(group.execute_next_contract(hint)); // The callback sets the release flag first.
+        loaded.resume.release();
+        requester.join();
+
+        assert(handle.is_valid());
+        assert(group.execute_next_contract(hint) && releases == 1);
+        assert(not group.execute_next_contract(hint));
+    }
+
+
     void release_after_selection()
     {
         unsigned runs{}, releases{};
@@ -371,6 +392,7 @@ int main()
         pause_after_publication<2>(round);
         schedule_as_worker_finishes(false);
         schedule_as_worker_finishes(true);
+        self_release_before_external_release_cas();
     }
-    std::puts("PASS 100 rounds x 22 forced schedules (including 600 first and 600 second publications)");
+    std::puts("PASS 100 rounds x 23 forced schedules (including 600 first and 600 second publications)");
 }

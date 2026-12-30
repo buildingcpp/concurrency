@@ -36,7 +36,8 @@ the zero-add determines the remaining work.
 
 This bounds the slot update to three strong CAS attempts and one zero-add.
 Signal Tree publication is a separate step. `release()` retries a conflicting
-flag update until it succeeds or observes a different generation.
+flag update while the generation matches and `R` is clear. Only the call
+that sets `R` returns true.
 
 | Event | Before | After | Who publishes the next signal? |
 |---|---|---|---|

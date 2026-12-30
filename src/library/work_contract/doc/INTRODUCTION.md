@@ -151,9 +151,9 @@ work_contract_group<work_contract_profile::low_latency> lowLatencyGroup;
   the creator checks the handle. Create idle, check, then schedule if
   you need to distinguish exhaustion from early completion.
 - The handle is move-only. Keep it alive while producers use it. Destruction
-  and overwriting a live handle request release. `release()` returns false
-  for an empty or stale handle. A successful request can leave the handle
-  valid until a worker completes finalization.
+  and overwriting a live handle request release. `release()` returns true
+  only for the first release request. It returns false for a pending release
+  or an empty or stale handle. The handle can remain valid while release is pending.
 - Release takes precedence over pending work. Running work finishes first.
   A worker invokes the optional release handler, destroys the stored
   callables and returns the slot for reuse. Keep referenced data alive

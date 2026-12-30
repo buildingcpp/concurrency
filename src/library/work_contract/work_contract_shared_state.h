@@ -155,22 +155,18 @@ namespace bcpp::concurrency
             // Atomically validate the handle generation and request terminal
             // release.  Schedule and signal an idle contract so a worker processes
             // the release; an executing contract is signalled during its cleanup.
-            for (;;)
+            while (((state & generation_mask) == generation) && ((state & release_flag) == 0))
             {
-                std::uint64_t flags = state & flags_mask;
-                auto nextFlags = flags | release_flag | schedule_flag;
-                auto expected = generation | flags;
-                auto next = generation | nextFlags;
-                if (contract.state_.compare_exchange_weak(expected, next, std::memory_order_acq_rel, std::memory_order_acquire))
+                auto next = state | release_flag | schedule_flag;
+                if (contract.state_.compare_exchange_weak(state, next,
+                        std::memory_order_acq_rel, std::memory_order_acquire))
                 {
-                    if ((flags & (schedule_flag | execute_flag)) == 0)
+                    if ((state & (schedule_flag | execute_flag)) == 0)
                         signalSet_.set(contractId.to_signal_id());
                     return true;
                 }
-                state = expected;
-                if ((state & generation_mask) != generation)
-                    return false;
             }
+            return false;
         }
 
 

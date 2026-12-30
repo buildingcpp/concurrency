@@ -76,7 +76,7 @@ void test_release_semantics(wc_test::suite & suite)
     std::uint64_t runs{};
     auto contract = group.create_contract([&] { ++runs; }, [&] {++released;});
     suite.check(contract.release(), "release of an idle live contract is accepted");
-    suite.check(contract.release(), "a repeated pending release is idempotently accepted");
+    suite.check(not contract.release(), "a second release reports that release is already pending");
     contract.schedule();
     suite.check(contract.is_valid(), "release remains pending until an executor processes it");
     suite.check(wc_test::drain(group, hint) == 1, "release needs one executor action");

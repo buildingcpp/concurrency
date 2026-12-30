@@ -10,7 +10,7 @@ different question.
 |---|---|
 | [Soak test](#soak-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
 | [Regression tests](#regression-tests) | Two specific races completed with the expected IDs, hint and contract lifetime. |
-| [Forced interleavings](#forced-interleavings) | Twenty-two orderings include a suspended publisher and a second publisher that returns while the first remains suspended. |
+| [Forced interleavings](#forced-interleavings) | Twenty-three orderings include a suspended publisher and a second publisher that returns while the first remains suspended. |
 | [Deliberate regressions](#deliberate-regressions) | The regression tests detected three known defects introduced in temporary copies. |
 
 All commands start at the repository root. Use Linux with C++20 and
@@ -90,7 +90,7 @@ or how long they last.
 
 [The driver](interleavings.cpp) uses [pause points](pauses.patch) in a
 temporary copy. A designated thread pauses while the test runs a competing operation. The [runner](run_interleavings.py)
-builds and runs 100 rounds of all 22 schedules in each of three builds
+builds and runs 100 rounds of all 23 schedules in each of three builds
 (optimized, ASan/UBSan and TSan). The regular library and CTest binaries
 contain none of these pauses.
 
@@ -105,6 +105,7 @@ contain none of these pauses.
 | 9–12, 13–16, 17–20 | Publisher A has updated the root at depth 0, 1 or 2 | In each group, test A's publication and then a second publisher's publication, each with a private condition variable and a shared futex. The waiter must take the expected ID before A resumes. |
 | 21 | A producer has read `E` after losing its first schedule CAS. The worker finishes before the next CAS. | The producer finds the slot idle, publishes it, and the callback runs exactly once more. |
 | 22 | Same pause as case 21, but the callback requests release and its slot is recycled before the producer resumes. | The replacement stays idle. |
+| 23 | An external `release()` has read the slot. The callback requests its own release before the external CAS. | The external call returns false while the generation is still valid. The worker runs one release handler. |
 
 The blocking cases alternate the target ID between the first and last of
 four physical trees. A pauses immediately after `tree.set()` in both cases.
