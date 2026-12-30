@@ -56,6 +56,10 @@ All threads share one container and use the same cross-tree successor
 table. One operation removes an ID and inserts its successor. The queues
 ignore the hint.
 
+The [MoodyCamel adapter](../../../src/executable/signal_tree_benchmark/bench_adapter.h)
+constructs `ConcurrentQueue` with an initial capacity of twice the benchmark
+capacity and calls `enqueue` and `try_dequeue` with implicit tokens.
+
 ![Throughput for Signal Tree, MoodyCamel, oneTBB and Boost.Lockfree. All four rates fall between one and two threads.](queues.svg)
 
 At eight threads, the containers differed in how evenly they served chains.
