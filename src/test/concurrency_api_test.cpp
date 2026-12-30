@@ -20,6 +20,7 @@ using namespace std::chrono_literals;
 void test_concurrent_creation(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 512});
+    bcpp::concurrency::signal_id hint{0};
     std::atomic<std::uint64_t> runs{};
     std::mutex handlesMutex;
     std::vector<bcpp::concurrency::work_contract> handles;
@@ -51,7 +52,7 @@ void test_concurrent_creation(wc_test::suite & suite)
     suite.check(handles.size() == group.capacity(), "concurrent creators allocate every available slot");
     for (auto & handle : handles)
         handle.schedule();
-    auto processed = wc_test::drain(group);
+    auto processed = wc_test::drain(group, hint);
     suite.check(processed == handles.size(), "every concurrently created handle owns an independently schedulable contract");
     suite.check(runs.load(std::memory_order_relaxed) == handles.size(), "concurrent creation never hands out a slot twice");
 }
@@ -61,6 +62,7 @@ void test_concurrent_creation(wc_test::suite & suite)
 void test_concurrent_schedule_coalescing(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::atomic<std::uint64_t> runs{};
     auto contract = group.create_contract([&] { runs.fetch_add(1, std::memory_order_relaxed); });
 
@@ -75,7 +77,7 @@ void test_concurrent_schedule_coalescing(wc_test::suite & suite)
     for (auto & scheduler : schedulers)
         scheduler.join();
 
-    suite.check(wc_test::drain(group) == 1, "concurrent pending schedules coalesce into one signal");
+    suite.check(wc_test::drain(group, hint) == 1, "concurrent pending schedules coalesce into one signal");
     suite.check(runs.load(std::memory_order_relaxed) == 1, "coalesced concurrent scheduling runs once");
 }
 
@@ -84,6 +86,7 @@ void test_concurrent_schedule_coalescing(wc_test::suite & suite)
 void test_schedule_while_executing(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::atomic<std::uint64_t> runs{};
     std::atomic<bool> entered{};
     std::atomic<bool> proceed{};
@@ -100,7 +103,11 @@ void test_schedule_while_executing(wc_test::suite & suite)
             },
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
-    std::thread executor([&] { group.execute_next_contract(); });
+    std::thread executor([&]
+    {
+        bcpp::concurrency::signal_id workerHint{0};
+        group.execute_next_contract(workerHint);
+    });
     auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 2s);
 
@@ -116,14 +123,14 @@ void test_schedule_while_executing(wc_test::suite & suite)
                     });
         for (auto & scheduler : schedulers)
             scheduler.join();
-        suite.check(not group.execute_next_contract(), "the follow-up cannot run while the first call is active");
+        suite.check(not group.execute_next_contract(hint), "the follow-up cannot run while the first call is active");
     }
 
     proceed.store(true, std::memory_order_release);
     executor.join();
 
     suite.check(started, "the first execution entered");
-    suite.check(wc_test::drain(group) == 1, "schedules during execution produce one follow-up signal");
+    suite.check(wc_test::drain(group, hint) == 1, "schedules during execution produce one follow-up signal");
     suite.check(runs.load(std::memory_order_relaxed) == 2, "exactly one follow-up execution ran");
 }
 
@@ -136,6 +143,7 @@ void test_release_while_executing(wc_test::suite & suite)
     std::atomic<bool> entered{};
     std::atomic<bool> proceed{};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
 
     auto contract = group.create_contract(
             [&]
@@ -148,7 +156,11 @@ void test_release_while_executing(wc_test::suite & suite)
             [&] { released.fetch_add(1, std::memory_order_relaxed); },
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
-    std::thread executor([&] { group.execute_next_contract(); });
+    std::thread executor([&]
+    {
+        bcpp::concurrency::signal_id workerHint{0};
+        group.execute_next_contract(workerHint);
+    });
     auto started = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire); }, 2s);
     auto accepted = started && contract.release();
@@ -161,7 +173,7 @@ void test_release_while_executing(wc_test::suite & suite)
 
     suite.check(started, "the contract entered before external release");
     suite.check(accepted, "release during execution is accepted");
-    suite.check(wc_test::drain(group) == 1, "release during execution produces one terminal follow-up");
+    suite.check(wc_test::drain(group, hint) == 1, "release during execution produces one terminal follow-up");
     suite.check(runs.load(std::memory_order_relaxed) == 1, "terminal release suppresses every later schedule");
     suite.check(released.load(std::memory_order_relaxed) == 1, "release callback runs exactly once");
     suite.check(not contract.is_valid(), "the externally released handle becomes stale");
@@ -188,8 +200,9 @@ void test_concurrent_release_processing(wc_test::suite & suite)
         workers.emplace_back(
                 [&]
                 {
+                    bcpp::concurrency::signal_id workerHint{0};
                     while (running.load(std::memory_order_acquire))
-                        group.execute_next_contract();
+                        group.execute_next_contract(workerHint);
                 });
 
     for (auto & contract : contracts)
@@ -220,8 +233,9 @@ void test_group_isolation(wc_test::suite & suite)
     auto secondContract = second.create_contract([&] { ++secondRuns; });
 
     firstContract.schedule();
-    suite.check(first.execute_next_contract(), "the owning group executes its signal");
-    suite.check(not second.execute_next_contract(), "an equal id in another group is unaffected");
+    bcpp::concurrency::signal_id firstHint{0}, secondHint{0};
+    suite.check(first.execute_next_contract(firstHint), "the owning group executes its signal");
+    suite.check(not second.execute_next_contract(secondHint), "an equal id in another group is unaffected");
     suite.check(firstRuns == 1 && secondRuns == 0, "work and signals remain group-local");
 }
 
@@ -252,8 +266,13 @@ void test_thread_local_context(wc_test::suite & suite)
                 bcpp::concurrency::work_contract::initial_state::scheduled));
     }
 
-    std::thread first([&] { group.execute_next_contract(); });
-    std::thread second([&] { group.execute_next_contract(); });
+    auto execute = [&]
+    {
+        bcpp::concurrency::signal_id hint{0};
+        group.execute_next_contract(hint);
+    };
+    std::thread first(execute);
+    std::thread second(execute);
     auto bothEntered = wc_test::eventually(
             [&] { return entered.load(std::memory_order_acquire) == 2; }, 2s);
     proceed.store(true, std::memory_order_release);
@@ -264,6 +283,28 @@ void test_thread_local_context(wc_test::suite & suite)
     suite.check(contextsCorrect.load(std::memory_order_relaxed), "each worker sees its own this_contract context");
     suite.check(observedIds[0].valid() && observedIds[1].valid() && observedIds[0] != observedIds[1], "concurrent contracts have distinct internal execution ids");
     suite.check(not bcpp::concurrency::this_contract::is_executing(), "the caller thread has no leaked execution context");
+}
+
+
+//=============================================================================
+void test_empty_group_preserves_other_groups_hint(wc_test::suite & suite)
+{
+    using namespace bcpp::concurrency;
+    work_contract_group<64> active;
+    work_contract_group<64> empty;
+    unsigned firstRuns{}, secondRuns{};
+    auto first = active.create_contract([&] { ++firstRuns; this_contract::schedule(); },
+            work_contract::initial_state::scheduled);
+    auto second = active.create_contract([&] { ++secondRuns; this_contract::schedule(); },
+            work_contract::initial_state::scheduled);
+
+    signal_id activeHint{0}, emptyHint{0};
+    for (unsigned i = 0; i < 8; ++i)
+    {
+        active.execute_next_contract(activeHint);
+        empty.execute_next_contract(emptyHint);
+    }
+    suite.check(firstRuns && secondRuns, "polling an empty group preserves service to both contracts in the active group");
 }
 
 
@@ -295,6 +336,7 @@ int main()
     test_concurrent_release_processing(suite);
     test_group_isolation(suite);
     test_thread_local_context(suite);
+    test_empty_group_preserves_other_groups_hint(suite);
     test_explicit_hints(suite);
     return suite.finish();
 }

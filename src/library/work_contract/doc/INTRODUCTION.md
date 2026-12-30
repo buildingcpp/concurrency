@@ -13,6 +13,7 @@ int main()
 {
     using namespace bcpp::concurrency;
     work_contract_group group;
+    signal_id hint{0};
     int count = 0;
 
     auto heartbeat = group.create_contract([&]
@@ -24,7 +25,7 @@ int main()
             this_contract::release();
     }, work_contract::initial_state::scheduled);
 
-    while (group.execute_next_contract())
+    while (group.execute_next_contract(hint))
     {
     }
 }
@@ -86,14 +87,35 @@ contract even when other workers are free.
 
 | Group | Call | When idle |
 |---|---|---|
-| `work_contract_group<>` | `execute_next_contract()` | Returns false |
-| `blocking_work_contract_group<>` | `execute_next_contract()` | Waits for work or stop |
-| Blocking | `try_execute_next_contract()` | Returns false |
-| Blocking | `execute_next_contract(timeout)` | Waits up to the timeout. A nonpositive duration polls. |
+| `work_contract_group<>` | `execute_next_contract(hint)` | Returns false |
+| `blocking_work_contract_group<>` | `execute_next_contract(hint)` | Waits for work or stop |
+| Blocking | `try_execute_next_contract(hint)` | Returns false |
+| Blocking | `execute_next_contract(hint, timeout)` | Waits up to the timeout. A nonpositive duration polls. |
 
-Each call accepts an optional `signal_id&` as its first argument. Keep one
-[selection hint](../../signal_tree/doc/README.md#selection-order) per thread and group.
-Overloads without a hint share thread-local state across groups of the same type.
+Keep one [selection hint](../../signal_tree/doc/README.md#selection-order) of type
+`signal_id` per worker per group and pass it by reference on each call.
+When a worker polls two groups, give it two hints. In this example each thread
+that calls `run` keeps its own place in both groups, even when one is empty.
+
+```cpp
+auto run = [&](std::stop_token stop)
+{
+    signal_id networkHint{0}, timerHint{0};
+    while (!stop.stop_requested())
+    {
+        networkGroup.execute_next_contract(networkHint);
+        timerGroup.execute_next_contract(timerHint);
+    }
+};
+```
+
+The [polling example](../../../executable/1_demo/main.cpp) drains two groups on one
+thread. The [blocking example](../../../executable/3_blocking_mode/main.cpp) runs
+four workers on one group.
+
+The deprecated overloads that omit the hint use a relaxed atomic hint shared by
+workers of that group. Concurrent selections can overwrite each other’s hints.
+
 The timeout covers selection. The caller runs the selected callback to completion.
 
 Use `blocking_work_contract_group<>` when workers share CPUs and can

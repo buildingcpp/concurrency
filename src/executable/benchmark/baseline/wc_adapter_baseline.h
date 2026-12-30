@@ -33,11 +33,13 @@ namespace bcpp::concurrency::benchmark
             handles_.push_back(group_.create_contract(std::forward<F>(f), work_contract::initial_state::scheduled));
         }
 
-        bool execute()
+        using hint_type = std::uint64_t;
+
+        bool execute(hint_type & hint)
         {
             // the pre-rewrite execute_next_contract returns the signal index, or
             // ~0ull when nothing was pending.
-            return (group_.execute_next_contract() != ~0ull);
+            return (group_.execute_next_contract(hint) != ~0ull);
         }
 
         work_contract_group         group_;

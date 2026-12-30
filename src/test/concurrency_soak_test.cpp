@@ -243,12 +243,13 @@ namespace
                 fail("slot unavailable after release", id);
         }
 
+        signal_id hint{0};
         auto poll = [&]
         {
             if constexpr (Group::blocking)
-                return group.try_execute_next_contract();
+                return group.try_execute_next_contract(hint);
             else
-                return group.execute_next_contract();
+                return group.execute_next_contract(hint);
         };
         for (unsigned id = 0; id < inboxCount; ++id)
         {

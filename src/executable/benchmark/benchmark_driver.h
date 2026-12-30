@@ -297,12 +297,13 @@ namespace bcpp::concurrency::benchmark
                         {
                             if (not cores.empty())
                                 set_cpu_affinity(cores[t % cores.size()]);
+                            typename Adapter::hint_type hint{0};
                             tls_execution_count.fill(0);
                             ready.fetch_add(1, std::memory_order_release);
                             while (not start.load(std::memory_order_acquire))
                                 ;
                             while (not stop.load(std::memory_order_relaxed))
-                                harness.execute();
+                                harness.execute(hint);
                             // merge this thread's counts into the shared totals
                             std::uint64_t threadTotal = 0;
                             for (auto i = 0ull; i < taskCount; ++i)

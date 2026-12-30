@@ -102,15 +102,18 @@ namespace bcpp::concurrency
             work_contract::initial_state = work_contract::initial_state::unscheduled
         );
 
+        [[deprecated("pass one signal_id per worker per group")]]
         bool execute_next_contract();
 
         bool execute_next_contract(signal_id &);
 
+        [[deprecated("pass one signal_id per worker per group")]]
         bool try_execute_next_contract() requires (blocking);
 
         bool try_execute_next_contract(signal_id &) requires (blocking);
 
         template <typename Rep, typename Period>
+        [[deprecated("pass one signal_id per worker per group")]]
         bool execute_next_contract(std::chrono::duration<Rep, Period> timeout) requires (blocking);
 
         template <typename Rep, typename Period>
@@ -202,6 +205,16 @@ namespace bcpp::concurrency
 
         void set_contract_signal(work_contract_id) noexcept;
 
+        signal_id select_next_contract(signal_id &);
+
+        template <typename Rep, typename Period>
+        signal_id select_next_contract(signal_id &, std::chrono::duration<Rep, Period>) requires (blocking);
+
+        template <typename... Timeout>
+        bool execute_with_group_hint(Timeout... timeout);
+
+        bool execute_selected_contract(signal_id);
+
         void process_contract(work_contract_id);
 
         void process_release(work_contract_id);
@@ -222,14 +235,9 @@ namespace bcpp::concurrency
 
         std::atomic<bool>                               stopped_{false};
 
-        // Shared by groups of this specialization on the calling thread.
-        static thread_local signal_id                   tlsHint_;
+        std::atomic<signal_id>                          groupHint_{signal_id{0}};
 
     }; // class work_contract_group
-
-
-    template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
-    thread_local signal_id work_contract_group<signals_per_subtree, Mode>::tlsHint_{};
 
 
     work_contract_group() -> work_contract_group<>;
@@ -385,7 +393,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::e
 (
 )
 {
-    return execute_next_contract(tlsHint_);
+    return execute_with_group_hint();
 }
 
 
@@ -396,26 +404,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::e
     signal_id & hint
 )
 {
-    if constexpr (blocking)
-    {
-        // signal_set currently exposes parking through its duration overload.
-        // Repeat a bounded wait to provide an indefinite public wait without
-        // risking overflow in its steady_clock deadline calculation.  stop()
-        // wakes the active wait immediately.
-        for (;;)
-        {
-            if (execute_next_contract(hint, std::chrono::hours{24}))
-                return true;
-            if (stopped_.load(std::memory_order_acquire))
-                return false;
-        }
-    }
-
-    auto selected = sharedState_->signalSet_.select(hint);
-    if (not selected.valid())
-        return false;
-    process_contract(work_contract_id{selected});
-    return true;
+    return execute_selected_contract(select_next_contract(hint));
 }
 
 
@@ -425,7 +414,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::t
 (
 ) requires (blocking)
 {
-    return try_execute_next_contract(tlsHint_);
+    return execute_with_group_hint(std::chrono::nanoseconds::zero());
 }
 
 
@@ -436,18 +425,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::t
     signal_id & hint
 ) requires (blocking)
 {
-    auto const retryFromBeginning = hint.valid() && (hint != signal_id{0});
-    auto selected = sharedState_->signalSet_.select(hint);
-    if ((not selected.valid()) && retryFromBeginning)
-    {
-        // A nonzero starting hint gets a second poll after a miss.
-        hint = signal_id{0};
-        selected = sharedState_->signalSet_.select(hint);
-    }
-    if (not selected.valid())
-        return false;
-    process_contract(work_contract_id{selected});
-    return true;
+    return execute_selected_contract(select_next_contract(hint, std::chrono::nanoseconds::zero()));
 }
 
 
@@ -459,7 +437,7 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::e
     std::chrono::duration<Rep, Period> timeout
 ) requires (blocking)
 {
-    return execute_next_contract(tlsHint_, timeout);
+    return execute_with_group_hint(timeout);
 }
 
 
@@ -472,10 +450,79 @@ inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::e
     std::chrono::duration<Rep, Period> timeout
 ) requires (blocking)
 {
-    if (timeout <= std::chrono::duration<Rep, Period>::zero())
-        return try_execute_next_contract(hint);
+    return execute_selected_contract(select_next_contract(hint, timeout));
+}
 
-    auto selected = sharedState_->signalSet_.select(hint, timeout);
+
+//=============================================================================
+template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
+template <typename... Timeout>
+inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::execute_with_group_hint
+(
+    Timeout... timeout
+)
+{
+    auto hint = groupHint_.load(std::memory_order_relaxed);
+    auto selected = select_next_contract(hint, timeout...);
+    if (selected.valid())
+        groupHint_.store(hint, std::memory_order_relaxed);
+    return execute_selected_contract(selected);
+}
+
+
+//=============================================================================
+template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
+inline auto bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::select_next_contract
+(
+    signal_id & hint
+) -> signal_id
+{
+    if constexpr (blocking)
+    {
+        // Repeat a bounded wait to avoid overflowing the deadline. stop() wakes it.
+        for (;;)
+        {
+            auto selected = select_next_contract(hint, std::chrono::hours{24});
+            if ((selected.valid()) || (stopped_.load(std::memory_order_acquire)))
+                return selected;
+        }
+    }
+    else
+        return sharedState_->signalSet_.select(hint);
+}
+
+
+//=============================================================================
+template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
+template <typename Rep, typename Period>
+inline auto bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::select_next_contract
+(
+    signal_id & hint,
+    std::chrono::duration<Rep, Period> timeout
+) -> signal_id requires (blocking)
+{
+    if (timeout <= std::chrono::duration<Rep, Period>::zero())
+    {
+        auto const retryFromBeginning = hint.valid() && (hint != signal_id{0});
+        auto selected = sharedState_->signalSet_.select(hint);
+        if ((not selected.valid()) && retryFromBeginning)
+        {
+            hint = signal_id{0};
+            return sharedState_->signalSet_.select(hint);
+        }
+        return selected;
+    }
+    return sharedState_->signalSet_.select(hint, timeout);
+}
+
+
+//=============================================================================
+template <std::size_t signals_per_subtree, bcpp::synchronization_mode Mode>
+inline bool bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::execute_selected_contract
+(
+    signal_id selected
+)
+{
     if (not selected.valid())
         return false;
     process_contract(work_contract_id{selected});

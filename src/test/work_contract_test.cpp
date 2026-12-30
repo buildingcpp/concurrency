@@ -43,8 +43,9 @@ void test_concurrent_execution(wc_test::suite & suite)
     for (auto i = 0; i < 8; ++i)
         workers.emplace_back([&](std::stop_token stop)
         {
+            bcpp::concurrency::signal_id workerHint{0};
             while (not stop.stop_requested())
-                if (group.execute_next_contract())
+                if (group.execute_next_contract(workerHint))
                     executed.fetch_add(1, std::memory_order_relaxed);
         });
 
@@ -55,20 +56,22 @@ void test_concurrent_execution(wc_test::suite & suite)
     for (auto & worker : workers)
         worker.join();
 
+    bcpp::concurrency::signal_id hint{0};
     suite.check(completed, "workers completed the scheduled runs");
     suite.check(std::all_of(counts.begin(), counts.end(), [](auto const & n) { return n.load() == target; }),
             "each contract ran exactly the target number of times");
-    suite.check(not group.execute_next_contract(), "no work remains after the final runs");
+    suite.check(not group.execute_next_contract(hint), "no work remains after the final runs");
 }
 
 
 void test_slot_recycling(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     for (auto round = 0; round < 1000; ++round)
     {
         auto contract = group.create_contract([] {});
-        if (not contract.release() || wc_test::drain(group) != 1)
+        if (not contract.release() || wc_test::drain(group, hint) != 1)
         {
             suite.check(false, "recycle a slot on every create/release cycle");
             return;

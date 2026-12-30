@@ -26,7 +26,8 @@ int main()
         workers.emplace_back(
                 [&]
                 {
-                    bcpp::concurrency::signal_id hint{};
+                    // Each worker resumes from its own last selection.
+                    bcpp::concurrency::signal_id hint{0};
                     while (completed.load(std::memory_order_relaxed) < contractCount)
                     {
                         if (workContractGroup.execute_next_contract(hint, 50ms))

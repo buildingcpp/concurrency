@@ -27,8 +27,9 @@ void test_indefinite_wait_for_work(wc_test::suite & suite)
     std::thread worker(
             [&]
             {
+                bcpp::concurrency::signal_id workerHint{0};
                 entered.store(true, std::memory_order_release);
-                selected = group.execute_next_contract();
+                selected = group.execute_next_contract(workerHint);
                 returned.store(true, std::memory_order_release);
             });
 
@@ -61,8 +62,9 @@ void test_stop_wakes_indefinite_wait(wc_test::suite & suite)
     std::thread worker(
             [&]
             {
+                bcpp::concurrency::signal_id workerHint{0};
                 entered.store(true, std::memory_order_release);
-                selected = group.execute_next_contract();
+                selected = group.execute_next_contract(workerHint);
                 returned.store(true, std::memory_order_release);
             });
 
@@ -87,8 +89,9 @@ void test_timeout(wc_test::suite & suite)
 {
     bcpp::concurrency::blocking_work_contract_group<64> group({.capacity_ = 64});
 
+    bcpp::concurrency::signal_id hint{0};
     auto before = std::chrono::steady_clock::now();
-    auto selected = group.execute_next_contract(30ms);
+    auto selected = group.execute_next_contract(hint, 30ms);
     auto elapsed = std::chrono::steady_clock::now() - before;
 
     suite.check(not selected, "a timed blocking execute reports no work on timeout");
@@ -102,16 +105,17 @@ void test_zero_timeout_is_try(wc_test::suite & suite)
 {
     bcpp::concurrency::blocking_work_contract_group<64> group({.capacity_ = 64});
     std::uint64_t runs{};
+    bcpp::concurrency::signal_id hint{0};
     auto contract = group.create_contract([&] { ++runs; });
 
-    suite.check(not group.try_execute_next_contract(),
+    suite.check(not group.try_execute_next_contract(hint),
             "try returns immediately when no work is available");
 
     contract.schedule();
-    suite.check(group.execute_next_contract(0ns),
+    suite.check(group.execute_next_contract(hint, 0ns),
             "a zero timeout has the same semantics as try");
 
-    bcpp::concurrency::signal_id hint{63};
+    hint = bcpp::concurrency::signal_id{63};
     contract.schedule();
     suite.check(group.try_execute_next_contract(hint),
             "the explicit-hint try executes immediately available work");
@@ -128,8 +132,9 @@ void test_pending_work_does_not_wait(wc_test::suite & suite)
             [&] { ++runs; },
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
+    bcpp::concurrency::signal_id hint{0};
     auto before = std::chrono::steady_clock::now();
-    auto selected = group.execute_next_contract(2s);
+    auto selected = group.execute_next_contract(hint, 2s);
     auto elapsed = std::chrono::steady_clock::now() - before;
 
     suite.check(selected && runs == 1, "timed blocking execute consumes already-pending work");
@@ -150,8 +155,9 @@ void test_schedule_wakes_waiter(wc_test::suite & suite)
     std::thread worker(
             [&]
             {
+                bcpp::concurrency::signal_id workerHint{0};
                 waiting.store(true, std::memory_order_release);
-                selected = group.execute_next_contract(2s);
+                selected = group.execute_next_contract(workerHint, 2s);
             });
     auto started = wc_test::eventually(
             [&] { return waiting.load(std::memory_order_acquire); }, 1s);
@@ -196,8 +202,9 @@ void test_stop_wakes_all_waiters(wc_test::suite & suite)
         workers.emplace_back(
                 [&]
                 {
+                    bcpp::concurrency::signal_id workerHint{0};
                     entered.fetch_add(1, std::memory_order_release);
-                    auto selected = group.execute_next_contract(10s);
+                    auto selected = group.execute_next_contract(workerHint, 10s);
                     if (selected)
                         anySelected.store(true, std::memory_order_relaxed);
                     returned.fetch_add(1, std::memory_order_release);
@@ -243,9 +250,10 @@ void test_blocking_release(wc_test::suite & suite)
     std::uint64_t released{};
     bcpp::concurrency::blocking_work_contract_group<64> group({.capacity_ = 64});
     auto contract = group.create_contract([] {}, [&] { ++released; });
+    bcpp::concurrency::signal_id hint{0};
     contract.release();
 
-    suite.check(group.execute_next_contract(1s), "blocking mode processes a pending release");
+    suite.check(group.execute_next_contract(hint, 1s), "blocking mode processes a pending release");
     suite.check(released == 1, "blocking mode invokes the release handler");
     suite.check(not contract.is_valid(), "blocking release recycles the contract");
 }

@@ -180,6 +180,7 @@ namespace
     void reuse_during_request(request action)
     {
         work_contract_group<64> group({.capacity_ = 64});
+        signal_id hint{0};
         auto old = group.create_contract([] { this_contract::release(); });
         std::vector<work_contract> occupants;
         for (std::size_t i = 1; i < group.capacity(); ++i)
@@ -204,9 +205,9 @@ namespace
 
         if (action == request::schedule)
             old.schedule();
-        assert(group.execute_next_contract());
-        assert(group.execute_next_contract());
-        assert(not group.execute_next_contract());
+        assert(group.execute_next_contract(hint));
+        assert(group.execute_next_contract(hint));
+        assert(not group.execute_next_contract(hint));
 
         // Recreate the observed flags in the new generation.
         unsigned runs{};
@@ -219,11 +220,11 @@ namespace
         assert(not old && not accepted && replacement);
         if (action == request::schedule)
         {
-            assert(not group.execute_next_contract());
+            assert(not group.execute_next_contract(hint));
             replacement.schedule();
         }
-        assert(group.execute_next_contract() && runs == 1);
-        assert(not group.execute_next_contract() && replacement);
+        assert(group.execute_next_contract(hint) && runs == 1);
+        assert(not group.execute_next_contract(hint) && replacement);
     }
 
 
@@ -231,16 +232,21 @@ namespace
     {
         unsigned runs{}, releases{};
         work_contract_group<64> group({.capacity_ = 64});
+        signal_id hint{0};
         auto handle = group.create_contract([&] { ++runs; }, [&] { ++releases; }, initial_state::scheduled);
         probe::gate selected;
-        auto worker = probe::run(probe::selected, selected, [&] { assert(group.execute_next_contract()); });
+        auto worker = probe::run(probe::selected, selected, [&]
+        {
+            signal_id workerHint{0};
+            assert(group.execute_next_contract(workerHint));
+        });
         selected.wait();
         assert(runs == 0 && handle.release());
-        assert(not group.execute_next_contract());
+        assert(not group.execute_next_contract(hint));
         selected.resume.release();
         worker.join();
         assert(not handle && releases == 1 && runs == 0);
-        assert(not group.execute_next_contract());
+        assert(not group.execute_next_contract(hint));
     }
 
 
@@ -248,6 +254,7 @@ namespace
     {
         unsigned runs{}, releases{};
         work_contract_group<64> group({.capacity_ = 64});
+        signal_id hint{0};
         auto handle = group.create_contract(
                 [&]
                 {
@@ -257,29 +264,33 @@ namespace
                 [&] { ++releases; }, initial_state::scheduled);
 
         probe::gate cleared;
-        auto worker = probe::run(probe::cleared, cleared, [&] { assert(group.execute_next_contract()); });
+        auto worker = probe::run(probe::cleared, cleared, [&]
+        {
+            signal_id workerHint{0};
+            assert(group.execute_next_contract(workerHint));
+        });
         cleared.wait();
         assert(runs == 1);
         if (pending)
         {
             // The worker owns publication of the pending follow-up.
             assert(handle.release());
-            assert(not group.execute_next_contract());
+            assert(not group.execute_next_contract(hint));
             cleared.resume.release();
             worker.join();
-            assert(group.execute_next_contract());
+            assert(group.execute_next_contract(hint));
             assert(not handle && releases == 1 && runs == 1);
         }
         else
         {
             // With no pending follow-up the caller can publish immediately.
             handle.schedule();
-            assert(group.execute_next_contract() && runs == 2);
+            assert(group.execute_next_contract(hint) && runs == 2);
             cleared.resume.release();
             worker.join();
             assert(handle && releases == 0);
         }
-        assert(not group.execute_next_contract());
+        assert(not group.execute_next_contract(hint));
     }
 }
 

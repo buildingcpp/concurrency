@@ -32,9 +32,11 @@ namespace bcpp::concurrency::benchmark
                 std::forward<F>(f), work_contract::initial_state::scheduled));
         }
 
-        bool execute()
+        using hint_type = signal_id;
+
+        bool execute(hint_type & hint)
         {
-            return group_.execute_next_contract();
+            return group_.execute_next_contract(hint);
         }
 
         work_contract_group<Subtree>    group_;

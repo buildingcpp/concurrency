@@ -1,5 +1,7 @@
 #pragma once
 
+#include <library/signal_tree/signal_id.h>
+
 #include <chrono>
 #include <cstddef>
 #include <iostream>
@@ -70,10 +72,10 @@ namespace wc_test
 
 
     template <typename Group>
-    std::size_t drain(Group & group, std::size_t limit = 100'000)
+    std::size_t drain(Group & group, bcpp::concurrency::signal_id & hint, std::size_t limit = 100'000)
     {
         std::size_t executed{};
-        while (executed < limit && group.execute_next_contract())
+        while (executed < limit && group.execute_next_contract(hint))
             ++executed;
         return executed;
     }

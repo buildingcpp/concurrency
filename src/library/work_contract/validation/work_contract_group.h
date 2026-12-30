@@ -13,7 +13,6 @@ namespace bcpp::concurrency::compile_time_validation
     template <typename Group>
     concept can_try_execute = requires (Group & group, signal_id & hint)
     {
-        {group.try_execute_next_contract()} -> std::same_as<bool>;
         {group.try_execute_next_contract(hint)} -> std::same_as<bool>;
     };
 

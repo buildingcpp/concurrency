@@ -29,17 +29,18 @@ namespace
 void test_schedule_coalescing(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::uint64_t runs{};
     auto contract = group.create_contract([&] { ++runs; });
 
     for (auto count = 0; count < 100; ++count)
         contract.schedule();
 
-    suite.check(wc_test::drain(group) == 1, "repeated pending schedules coalesce to one execution");
+    suite.check(wc_test::drain(group, hint) == 1, "repeated pending schedules coalesce to one execution");
     suite.check(runs == 1, "coalesced scheduling invoked the work once");
 
     contract.schedule();
-    suite.check(wc_test::drain(group) == 1 && runs == 2, "a later schedule starts a new execution cycle");
+    suite.check(wc_test::drain(group, hint) == 1 && runs == 2, "a later schedule starts a new execution cycle");
 }
 
 
@@ -47,6 +48,7 @@ void test_schedule_coalescing(wc_test::suite & suite)
 void test_callable_state_persists(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::vector<int> observations;
     auto contract = group.create_contract(
             [count = 0, &observations]() mutable
@@ -57,7 +59,7 @@ void test_callable_state_persists(wc_test::suite & suite)
     for (auto expected = 1; expected <= 3; ++expected)
     {
         contract.schedule();
-        suite.check(group.execute_next_contract(), "a stateful callable can be scheduled again");
+        suite.check(group.execute_next_contract(hint), "a stateful callable can be scheduled again");
     }
 
     suite.check(observations == std::vector<int>({1, 2, 3}), "callable state persists across executions");
@@ -69,6 +71,7 @@ void test_release_semantics(wc_test::suite & suite)
 {
     std::uint64_t released{};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
 
     std::uint64_t runs{};
     auto contract = group.create_contract([&] { ++runs; }, [&] {++released;});
@@ -76,7 +79,7 @@ void test_release_semantics(wc_test::suite & suite)
     suite.check(contract.release(), "a repeated pending release is idempotently accepted");
     contract.schedule();
     suite.check(contract.is_valid(), "release remains pending until an executor processes it");
-    suite.check(wc_test::drain(group) == 1, "release needs one executor action");
+    suite.check(wc_test::drain(group, hint) == 1, "release needs one executor action");
     suite.check(runs == 0, "release takes precedence over pending work");
     suite.check(released == 1, "the contract's release handler runs exactly once");
     suite.check(not contract.is_valid(), "processed release invalidates the handle");
@@ -88,6 +91,7 @@ void test_release_semantics(wc_test::suite & suite)
 void test_release_controls_callable_destruction(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     auto resource = std::make_shared<int>(42);
     std::weak_ptr<int> lifetime = resource;
     auto contract = group.create_contract([resource] {});
@@ -96,7 +100,7 @@ void test_release_controls_callable_destruction(wc_test::suite & suite)
     suite.check(not lifetime.expired(), "the stored callable owns its captured resources");
     contract.release();
     suite.check(not lifetime.expired(), "requesting release does not destroy the callable synchronously");
-    suite.check(group.execute_next_contract(), "an executor processes the resource-owning contract's release");
+    suite.check(group.execute_next_contract(hint), "an executor processes the resource-owning contract's release");
     suite.check(lifetime.expired(), "processing release destroys the callable and its captures");
 }
 
@@ -106,13 +110,14 @@ void test_destructor_release(wc_test::suite & suite)
 {
     std::uint64_t released{};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
 
     {
         auto contract = group.create_contract([] {}, [&] {++released;});
     }
 
     suite.check(released == 0, "handle destruction requests, but does not synchronously process, release");
-    suite.check(wc_test::drain(group) == 1, "the executor processes a destructor-triggered release");
+    suite.check(wc_test::drain(group, hint) == 1, "the executor processes a destructor-triggered release");
     suite.check(released == 1, "destruction results in exactly one release callback");
 }
 
@@ -123,6 +128,7 @@ void test_move_semantics(wc_test::suite & suite)
     std::uint64_t sourceReleased{};
     std::uint64_t overwrittenReleased{};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
 
     std::uint64_t runs{};
     auto source = group.create_contract([&] { ++runs; }, [&] {++sourceReleased;});
@@ -131,13 +137,13 @@ void test_move_semantics(wc_test::suite & suite)
     suite.check(not source.is_valid(), "move construction empties the source handle");
     suite.check(destination.is_valid(), "move construction transfers the contract");
     destination.schedule();
-    suite.check(wc_test::drain(group) == 1 && runs == 1, "the move-constructed handle remains operational");
+    suite.check(wc_test::drain(group, hint) == 1 && runs == 1, "the move-constructed handle remains operational");
 
     auto overwritten = group.create_contract([] {}, [&] {++overwrittenReleased;});
     overwritten = std::move(destination);
     suite.check(not destination.is_valid(), "move assignment empties its source");
     suite.check(overwritten.is_valid(), "move assignment transfers the incoming contract");
-    suite.check(wc_test::drain(group) == 1, "move assignment asynchronously releases the previous destination");
+    suite.check(wc_test::drain(group, hint) == 1, "move assignment asynchronously releases the previous destination");
     suite.check((overwrittenReleased == 1) && (sourceReleased == 0), "the overwritten contract runs its own release handler");
 
     auto * sameHandle = &overwritten;
@@ -150,6 +156,7 @@ void test_move_semantics(wc_test::suite & suite)
 void test_nested_execution_context(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     bcpp::concurrency::work_contract inner;
     bcpp::concurrency::work_contract_id outerId;
     bcpp::concurrency::work_contract_id innerId;
@@ -162,7 +169,7 @@ void test_nested_execution_context(wc_test::suite & suite)
                 suite.check(bcpp::concurrency::this_contract::is_executing(), "the outer contract is active");
                 outerId = bcpp::concurrency::this_contract::get_id();
                 inner.schedule();
-                suite.check(group.execute_next_contract(), "work can synchronously execute another pending contract");
+                suite.check(group.execute_next_contract(hint), "work can synchronously execute another pending contract");
                 suite.check(bcpp::concurrency::this_contract::get_id() == outerId, "outer context is restored after nested execution");
             });
 
@@ -174,7 +181,7 @@ void test_nested_execution_context(wc_test::suite & suite)
             });
 
     outer.schedule();
-    suite.check(wc_test::drain(group) == 1, "the outer signal was drained");
+    suite.check(wc_test::drain(group, hint) == 1, "the outer signal was drained");
     suite.check(innerRuns == 1, "the inner contract ran inside the outer callback");
     suite.check(outerId.valid() && innerId.valid() && outerId != innerId, "nested contracts receive distinct internal execution ids");
     suite.check(not bcpp::concurrency::this_contract::is_executing(), "nested execution leaves no stale TLS context");
@@ -186,15 +193,16 @@ void test_work_exception_paths(wc_test::suite & suite)
 {
     {
         bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+        bcpp::concurrency::signal_id hint{0};
         auto contract = group.create_contract(
                 [] { throw work_error{"unhandled work error"}; },
                 bcpp::concurrency::work_contract::initial_state::scheduled);
 
         suite.throws<work_error>(
-                [&] { static_cast<void>(group.execute_next_contract()); },
+                [&] { static_cast<void>(group.execute_next_contract(hint)); },
                 "a work exception propagates when no handler is installed");
         suite.check(contract.is_valid(), "a throwing contract remains valid");
-        suite.check(not group.execute_next_contract(), "an unhandled exception still clears executing state");
+        suite.check(not group.execute_next_contract(hint), "an unhandled exception still clears executing state");
     }
 
     {
@@ -202,6 +210,7 @@ void test_work_exception_paths(wc_test::suite & suite)
         std::uint64_t otherCaught{};
         std::string message;
         bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+        bcpp::concurrency::signal_id hint{0};
         auto contract = group.create_contract(
                 []
                 {
@@ -226,7 +235,7 @@ void test_work_exception_paths(wc_test::suite & suite)
                 [] {},
                 [&](std::exception_ptr) {++otherCaught;});
 
-        suite.check(group.execute_next_contract(), "a handled throwing contract counts as processed work");
+        suite.check(group.execute_next_contract(hint), "a handled throwing contract counts as processed work");
         suite.check(caught == 1, "the exception handler runs exactly once");
         suite.check(otherCaught == 0, "a different contract's exception handler does not run");
         suite.check(message == "handled work error", "the original exception reaches the handler");
@@ -240,13 +249,14 @@ void test_release_exception_paths(wc_test::suite & suite)
 {
     {
         bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+        bcpp::concurrency::signal_id hint{0};
         auto contract = group.create_contract(
                 [] {},
                 [] {throw release_error{"release failed"};});
         contract.release();
 
         suite.throws<release_error>(
-                [&] { static_cast<void>(group.execute_next_contract()); },
+                [&] { static_cast<void>(group.execute_next_contract(hint)); },
                 "a release-handler exception propagates without an exception handler");
         suite.check(not contract.is_valid(), "a throwing release handler cannot prevent slot erasure");
     }
@@ -255,6 +265,7 @@ void test_release_exception_paths(wc_test::suite & suite)
         std::uint64_t caught{};
         std::string message;
         bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+        bcpp::concurrency::signal_id hint{0};
         auto contract = group.create_contract(
                 [] {},
                 [] {throw release_error{"handled release error"};},
@@ -272,7 +283,7 @@ void test_release_exception_paths(wc_test::suite & suite)
                 });
         contract.release();
 
-        suite.check(group.execute_next_contract(), "a handled release error still counts as processed");
+        suite.check(group.execute_next_contract(hint), "a handled release error still counts as processed");
         suite.check(caught == 1 && message == "handled release error", "release errors use the contract's exception handler");
         suite.check(not contract.is_valid(), "the contract is erased after a handled release error");
     }
@@ -285,6 +296,7 @@ void test_reschedule_survives_exception(wc_test::suite & suite)
     std::uint64_t runs{};
     std::uint64_t caught{};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     auto contract = group.create_contract(
             [&]
             {
@@ -298,7 +310,7 @@ void test_reschedule_survives_exception(wc_test::suite & suite)
             [&](std::exception_ptr) {++caught;},
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
-    suite.check(wc_test::drain(group) == 2, "a schedule requested before an exception remains pending");
+    suite.check(wc_test::drain(group, hint) == 2, "a schedule requested before an exception remains pending");
     suite.check(runs == 2 && caught == 1, "the contract retried once and reported one exception");
     suite.check(contract.is_valid(), "retry after exception does not alter lifetime");
 }

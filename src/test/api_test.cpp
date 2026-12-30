@@ -78,6 +78,7 @@ void test_capacity(wc_test::suite & suite)
 void test_creation_and_exhaustion(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 65});
+    bcpp::concurrency::signal_id hint{0};
     std::vector<bcpp::concurrency::work_contract> contracts;
     bool allWithinCapacityValid = true;
     contracts.reserve(group.capacity());
@@ -97,7 +98,7 @@ void test_creation_and_exhaustion(wc_test::suite & suite)
     suite.check(not overflow.release(), "a pool-exhaustion handle releases safely");
 
     suite.check(contracts.back().release(), "a live slot accepts release");
-    suite.check(wc_test::drain(group) == 1, "one executor action processes the release");
+    suite.check(wc_test::drain(group, hint) == 1, "one executor action processes the release");
 
     auto replacement = group.create_contract([] {});
     suite.check(replacement.is_valid(), "a processed release returns its slot to the pool");
@@ -108,6 +109,7 @@ void test_creation_and_exhaustion(wc_test::suite & suite)
 void test_creation_exception_safety(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     suite.throws<construction_error>([&]
     {
         static_cast<void>(group.create_contract(throwing_callable{}));
@@ -133,7 +135,7 @@ void test_creation_exception_safety(wc_test::suite & suite)
     }, "exception handler construction failure propagates");
     suite.check(workCapture.expired(), "failed exception handler construction frees the work capture");
     suite.check(releaseCapture.expired(), "failed exception handler construction frees the release capture");
-    suite.check(not group.execute_next_contract(), "failed creation leaves no executable work");
+    suite.check(not group.execute_next_contract(hint), "failed creation leaves no executable work");
 
     std::vector<bcpp::concurrency::work_contract> contracts;
     contracts.reserve(group.capacity());
@@ -153,24 +155,25 @@ void test_creation_exception_safety(wc_test::suite & suite)
 void test_initial_state_and_empty_execution(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::uint64_t unscheduledRuns{};
     std::uint64_t scheduledRuns{};
 
     auto unscheduled = group.create_contract([&] { ++unscheduledRuns; });
     suite.check(unscheduled.is_valid(), "an unscheduled contract is valid");
-    suite.check(not group.execute_next_contract(), "an unscheduled contract is not executable");
+    suite.check(not group.execute_next_contract(hint), "an unscheduled contract is not executable");
     suite.check(unscheduledRuns == 0, "unscheduled work did not run");
 
     auto scheduled = group.create_contract(
             [&] { ++scheduledRuns; },
             bcpp::concurrency::work_contract::initial_state::scheduled);
-    suite.check(group.execute_next_contract(), "a scheduled initial state is immediately executable");
+    suite.check(group.execute_next_contract(hint), "a scheduled initial state is immediately executable");
     suite.check(scheduledRuns == 1, "the initially scheduled work ran once");
-    suite.check(not group.execute_next_contract(), "the group reports empty after its signal is consumed");
+    suite.check(not group.execute_next_contract(hint), "the group reports empty after its signal is consumed");
     suite.check(scheduled.is_valid(), "execution alone does not release a contract");
 
     unscheduled.schedule();
-    suite.check(group.execute_next_contract(), "schedule makes an unscheduled contract executable");
+    suite.check(group.execute_next_contract(hint), "schedule makes an unscheduled contract executable");
     suite.check(unscheduledRuns == 1, "externally scheduled work ran once");
 }
 

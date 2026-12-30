@@ -16,6 +16,7 @@ void test_generation_preserved_across_cycles(wc_test::suite & suite)
 {
     constexpr std::size_t target = 500'000;
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     std::size_t runs{};
     auto contract = group.create_contract(
             [&]
@@ -25,7 +26,7 @@ void test_generation_preserved_across_cycles(wc_test::suite & suite)
             },
             bcpp::concurrency::work_contract::initial_state::scheduled);
 
-    while (group.execute_next_contract())
+    while (group.execute_next_contract(hint))
         if (not contract.is_valid())
         {
             suite.check(false, "the handle must stay valid across execution cycles");
@@ -40,6 +41,7 @@ void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
     std::binary_semaphore releasing{0};
     std::binary_semaphore resume{0};
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 64});
+    bcpp::concurrency::signal_id hint{0};
     auto original = group.create_contract(
             []
             {
@@ -65,8 +67,12 @@ void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
     }
 
     original.schedule();
-    suite.check(group.execute_next_contract(), "the original schedules itself and requests release");
-    std::jthread finalizer([&] { group.execute_next_contract(); });
+    suite.check(group.execute_next_contract(hint), "the original schedules itself and requests release");
+    std::jthread finalizer([&]
+    {
+        bcpp::concurrency::signal_id workerHint{0};
+        group.execute_next_contract(workerHint);
+    });
     auto entered = releasing.try_acquire_for(std::chrono::seconds{2});
     if (entered)
         original.schedule();
@@ -87,14 +93,14 @@ void test_stale_handle_cannot_touch_recycled_slot(wc_test::suite & suite)
         suite.check(false, "the recycled slot accepted a new contract");
         return;
     }
-    suite.check(not group.execute_next_contract(), "scheduling during release cannot run the replacement");
+    suite.check(not group.execute_next_contract(hint), "scheduling during release cannot run the replacement");
 
     original.schedule();
     suite.check(not original.release(), "a stale handle cannot release the replacement");
-    suite.check(wc_test::drain(group) == 0 && runs == 0, "a stale handle cannot schedule the replacement");
+    suite.check(wc_test::drain(group, hint) == 0 && runs == 0, "a stale handle cannot schedule the replacement");
 
     replacement.schedule();
-    suite.check(wc_test::drain(group) == 1 && runs == 1, "the replacement still runs on request");
+    suite.check(wc_test::drain(group, hint) == 1 && runs == 1, "the replacement still runs on request");
 }
 
 
@@ -109,6 +115,7 @@ void test_concurrent_slot_reuse(wc_test::suite & suite)
 
     auto producer = [&]
     {
+        bcpp::concurrency::signal_id workerHint{0};
         for (;;)
         {
             auto i = nextIndex.fetch_add(1, std::memory_order_relaxed);
@@ -125,7 +132,7 @@ void test_concurrent_slot_reuse(wc_test::suite & suite)
                     bcpp::concurrency::this_contract::release();
                 });
                 if (not handle.is_valid())
-                    group.execute_next_contract();
+                    group.execute_next_contract(workerHint);
             }
             while (not handle.is_valid());
 
@@ -152,8 +159,9 @@ void test_concurrent_slot_reuse(wc_test::suite & suite)
     for (auto i = 0; i < 3; ++i)
         workers.emplace_back([&](std::stop_token stop)
         {
+            bcpp::concurrency::signal_id workerHint{0};
             while (not stop.stop_requested())
-                group.execute_next_contract();
+                group.execute_next_contract(workerHint);
         });
 
     std::jthread even(replay, 0);
@@ -171,7 +179,8 @@ void test_concurrent_slot_reuse(wc_test::suite & suite)
     for (auto & worker : workers)
         worker.join();
 
-    suite.check(wc_test::drain(group) == 0, "no work remains after every handle has gone stale");
+    bcpp::concurrency::signal_id hint{0};
+    suite.check(wc_test::drain(group, hint) == 0, "no work remains after every handle has gone stale");
     suite.check(std::all_of(runs.begin(), runs.end(), [](auto const & n) { return n.load() == 1; }),
             "each self-releasing contract ran exactly once");
 }

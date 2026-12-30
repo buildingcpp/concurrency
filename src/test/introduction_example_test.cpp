@@ -5,6 +5,7 @@ int main()
 {
     using namespace bcpp::concurrency;
     work_contract_group group;
+    signal_id hint{0};
     int count = 0;
 
     auto heartbeat = group.create_contract([&]
@@ -16,11 +17,11 @@ int main()
     }, work_contract::initial_state::scheduled);
 
     for (auto expected = 1; expected <= 3; ++expected)
-        if (not group.execute_next_contract() || count != expected || not heartbeat.is_valid())
+        if (not group.execute_next_contract(hint) || count != expected || not heartbeat.is_valid())
             return 1;
 
-    if (not group.execute_next_contract() || count != 3 || heartbeat.is_valid())
+    if (not group.execute_next_contract(hint) || count != 3 || heartbeat.is_valid())
         return 1;
 
-    return group.execute_next_contract() ? 1 : 0;
+    return group.execute_next_contract(hint) ? 1 : 0;
 }
