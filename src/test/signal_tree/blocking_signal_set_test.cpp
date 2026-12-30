@@ -57,6 +57,7 @@ namespace
     }
 
 
+#ifdef __linux__
     void signal_count_balance()
     {
         using namespace bcpp::concurrency;
@@ -134,6 +135,8 @@ namespace
             state.decrement_signal_count(0);
     }
 
+
+#endif
 
     void ordinary_select_remains_immediate()
     {
@@ -554,9 +557,6 @@ int main()
     return test_support::run_suite([]
     {
         test_support::run("publisher paused before wake", publisher_paused_before_wake);
-        test_support::run("signal count balance", signal_count_balance);
-        test_support::run("publication before kernel wait", [] { wake_before_kernel_wait(false); });
-        test_support::run("stop before kernel wait", [] { wake_before_kernel_wait(true); });
         test_support::run("ordinary blocking-set select", ordinary_select_remains_immediate);
         test_support::run("timed select of ready signal", timed_select_returns_ready_signal);
         test_support::run("timed select wakes for set", [] { timed_select_wakes_for_set(5s); });
@@ -570,12 +570,6 @@ int main()
         });
         test_support::run("stop wakes timed select", stop_wakes_timed_select);
         test_support::run("zero timeout is immediate selection", zero_timeout_is_one_immediate_attempt);
-        test_support::run("shared_signal_set<0> explicit initialization",
-                initialize_shared_state_from_populated_trees<0>);
-        test_support::run("shared_signal_set<1> explicit initialization",
-                initialize_shared_state_from_populated_trees<1>);
-        test_support::run("shared_signal_set<2> explicit initialization",
-                initialize_shared_state_from_populated_trees<2>);
         test_support::run("signal_set<0> preloaded trees", blocking_set_drains_preloaded_trees<0>);
         test_support::run("signal_set<1> preloaded trees", blocking_set_drains_preloaded_trees<1>);
         test_support::run("signal_set<2> preloaded trees", blocking_set_drains_preloaded_trees<2>);
@@ -586,6 +580,16 @@ int main()
             blocking_signal_set<2> signals{64};
             timed_select_expires_during_reservation(signals);
         });
+#ifdef __linux__
+        test_support::run("signal count balance", signal_count_balance);
+        test_support::run("publication before kernel wait", [] { wake_before_kernel_wait(false); });
+        test_support::run("stop before kernel wait", [] { wake_before_kernel_wait(true); });
+        test_support::run("shared_signal_set<0> explicit initialization",
+                initialize_shared_state_from_populated_trees<0>);
+        test_support::run("shared_signal_set<1> explicit initialization",
+                initialize_shared_state_from_populated_trees<1>);
+        test_support::run("shared_signal_set<2> explicit initialization",
+                initialize_shared_state_from_populated_trees<2>);
         test_support::run("shared timed select during a reservation", []
         {
             using shared_set = bcpp::concurrency::shared_signal_set<2, bcpp::synchronization_mode::blocking>;
@@ -594,6 +598,7 @@ int main()
             shared_set signals{trees, state};
             timed_select_expires_during_reservation(signals);
         });
+#endif
         test_support::run("one transition wakes multiple selectors",
                 one_transition_wakes_multiple_selectors);
         test_support::run("signal_set<0> concurrent blocking shard transitions",

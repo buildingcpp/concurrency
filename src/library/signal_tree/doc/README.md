@@ -267,7 +267,7 @@ operation. For blocking sets, all participants must use the same wakeup state.
   for one tree, and initializes each count from the corresponding root.
   This constructor can throw on allocation failure.
   After attachment, publish and select through that same blocking set.
-- **Process-shared.** Place the trees and a `shared_state_type` in shared
+- **Process-shared blocking (Linux).** Place the trees and a `shared_state_type` in shared
   memory. Empty trees and a freshly constructed state are ready to use.
   Each process attaches with `set_type signals{trees, state}`. Attachment
   preserves the count, waiting flags and stop state.

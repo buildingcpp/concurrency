@@ -3,8 +3,9 @@
 [![CI](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/buildingcpp/concurrency)](https://github.com/buildingcpp/concurrency/releases/latest)
 
-[Linux CI](.github/workflows/ci.yml) covers **x86-64** (GCC and Clang),
-**native ARM64** (GCC), ASan, UBSan, TSan and a standalone CMake consumer.
+The [CI matrix](.github/workflows/ci.yml) includes Linux x86-64 (GCC and Clang),
+Linux ARM64 (GCC), and macOS ARM64 (Apple Clang). It also includes Linux
+sanitizer builds and a standalone CMake consumer on both operating systems.
 
 Building C++ Concurrency provides two C++20 libraries for low-latency
 readiness tracking and work scheduling.
@@ -60,7 +61,10 @@ to see where availability tracking ends and ownership begins.
 
 ## Use with CMake
 
-The libraries target Linux with C++20 and CMake 3.21 or later.
+Use a C++20 compiler and CMake 3.21 or later. In this checkout, polling
+and in-process blocking work contract groups use the same API on Linux
+and macOS. The macOS CI build uses Xcode 26. Process-shared blocking
+signal sets use Linux futexes.
 
 Pin a release tag in your application's `CMakeLists.txt`. This example uses
 the `v0.2.0` tag and assumes that your source file is named `main.cpp`.
@@ -79,6 +83,10 @@ FetchContent_MakeAvailable(bcpp_concurrency)
 add_executable(example main.cpp)
 target_link_libraries(example PRIVATE bcpp::concurrency)
 ```
+
+On macOS with the `v0.2.0` tag, polling clients need
+`target_compile_definitions(example PRIVATE BCPP_CONCURRENCY_POLLING_ONLY)`.
+This checkout builds polling and in-process blocking groups without that definition.
 
 To try a local checkout before tagging, configure the application with
 `-DFETCHCONTENT_SOURCE_DIR_BCPP_CONCURRENCY=/path/to/concurrency`.

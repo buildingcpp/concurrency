@@ -56,9 +56,11 @@ namespace bcpp::concurrency::compile_time_validation
 
 #ifndef BCPP_CONCURRENCY_POLLING_ONLY
     static_assert(std::constructible_from<blocking_signal_set, external_tree_span>);
+#ifdef __linux__
     static_assert(not std::constructible_from<shared_blocking_signal_set, external_tree_span>);
     static_assert(std::constructible_from<shared_blocking_signal_set, external_tree_span,
             typename shared_blocking_signal_set::shared_state_type &>);
+#endif
     static_assert(has_timed_select<blocking_signal_set>);
     static_assert(has_simple_signal_api<blocking_signal_set>);
 #endif

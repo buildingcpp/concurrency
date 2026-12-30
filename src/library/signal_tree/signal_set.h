@@ -51,6 +51,10 @@ namespace bcpp::concurrency
     public:
 
         static auto constexpr blocking = (mode == synchronization_mode::blocking);
+#ifndef __linux__
+        static_assert(!blocking || sharing == process_sharing::process_private,
+                "Process-shared blocking signal sets require Linux futexes");
+#endif
 
         using tree_traits = signal_tree_traits<tree_depth, (tree_depth == 0) ? signal_tree_wrap_policy::no_wrap : signal_tree_wrap_policy::wrap>;
 

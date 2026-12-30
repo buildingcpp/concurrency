@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Work Contract polling and in-process blocking groups can build on macOS
+  without Linux futex headers. The CI matrix includes a native Apple Clang
+  job for pull requests, release branches and version tags.
 - Work Contract groups now admit exactly the configured number of live contracts.
   Previous versions rounded capacity up to a whole signal tree. If an application
   used those extra slots, request them explicitly. A capacity of zero admits no contracts.

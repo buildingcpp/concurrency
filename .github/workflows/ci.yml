@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, 'release/**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -23,6 +24,9 @@ jobs:
           - name: GCC Release (ARM64)
             compiler: g++
             runner: ubuntu-24.04-arm
+          - name: Apple Clang Release (macOS ARM64)
+            compiler: clang++
+            runner: macos-26
           - name: Clang Release
             compiler: clang++
             options: -DCONCURRENCY_BUILD_LOCALITY=ON
@@ -62,7 +66,7 @@ jobs:
         if: matrix.name == 'Clang Release'
         run: python3 validation/run_interleavings.py build/_deps/include-src
       - name: Build and run a separate CMake consumer
-        if: matrix.compiler == 'g++'
+        if: matrix.compiler == 'g++' || runner.os == 'macOS'
         run: |
           cmake -S src/test/consumer -B consumer-build -DCMAKE_BUILD_TYPE=Release \
             -DFETCHCONTENT_SOURCE_DIR_INCLUDE="$PWD/build/_deps/include-src"

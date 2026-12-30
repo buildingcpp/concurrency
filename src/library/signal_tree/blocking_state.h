@@ -2,9 +2,11 @@
 
 #include "./process_sharing.h"
 
+#ifdef __linux__
 #include <linux/futex.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#endif
 
 #include <atomic>
 #include <bit>
@@ -156,6 +158,7 @@ namespace bcpp::concurrency::detail
     };
 
 
+#ifdef __linux__
     template <>
     class blocking_state<process_sharing::process_shared>
     {
@@ -240,5 +243,6 @@ namespace bcpp::concurrency::detail
 
         outstanding_signals * signals_;
     };
+#endif
 
 } // namespace bcpp::concurrency::detail
