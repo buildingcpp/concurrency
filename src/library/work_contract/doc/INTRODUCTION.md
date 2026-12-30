@@ -34,6 +34,9 @@ int main()
 The first three calls print 1, 2 and 3. The fourth finalizes the contract.
 The fifth returns false. [Example test](../../../test/introduction_example_test.cpp)
 
+When updating an older polling loop, drop the `!= ~0ull` comparison.
+`execute_next_contract(hint)` now returns `bool`, so that comparison stays true even on an empty poll.
+
 ## Scheduling
 
 By default, `create_contract()` installs an idle contract. Check the returned
