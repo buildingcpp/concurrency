@@ -650,9 +650,9 @@ inline void bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::c
 {
     auto & contract = sharedState_->contracts_[static_cast<std::uint64_t>(contractId)];
 
-    // Clear execute, then re-signal if cooperative scheduling left schedule set.
-    auto previousState = contract.state_.fetch_and(
-        ~execute_flag, std::memory_order_acq_rel);
+    // This worker owns the set execute bit, so subtraction clears only that bit.
+    auto previousState = contract.state_.fetch_sub(
+        execute_flag, std::memory_order_acq_rel);
     if ((previousState & schedule_flag) == schedule_flag)
         set_contract_signal(contractId);
 }

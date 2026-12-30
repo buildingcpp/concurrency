@@ -46,7 +46,7 @@ One worker clears that signal. Between selection and the increment,
 `S` remains set, so another request cannot publish a duplicate.
 
 During work, requests set `S` and leave publication to the worker.
-The worker clears `E` with `fetch_and`. The atomic modification order
+The worker owns the set `E` bit and clears it with `fetch_sub(execute_flag)`. The atomic modification order
 determines who handles a request racing that operation.
 
 - **Request first.** The worker sees `S` in the previous value and signals

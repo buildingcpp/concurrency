@@ -42,8 +42,8 @@
      auto newState = ++contract.state_;
 
 @@ -654,4 +655,5 @@
-     auto previousState = contract.state_.fetch_and(
-         ~execute_flag, std::memory_order_acq_rel);
+     auto previousState = contract.state_.fetch_sub(
+         execute_flag, std::memory_order_acq_rel);
 +    probe::stop_at(probe::cleared);
      if ((previousState & schedule_flag) == schedule_flag)
          set_contract_signal(contractId);
