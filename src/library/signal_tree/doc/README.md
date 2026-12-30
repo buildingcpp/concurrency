@@ -105,9 +105,17 @@ payload access and lifetime.
 
 ## Selection order
 
-Pass a `signal_id` by reference to `signal_set::select`. Reuse the updated
-hint for the next call on that set. A miss invalidates it. Invalid and
-out-of-range hints start at zero.
+Pass a `signal_id` by reference to `signal_set::select`. Reusing the updated
+hint continues the traversal on the next call. A miss invalidates the hint.
+Invalid and out-of-range hints start at zero.
+
+When each selection publishes its successor in another physical tree, workers
+following their hints can converge on the same roots. With eight workers and
+512 IDs per tree, starting each worker in a preferred range raised throughput
+from 24.1 to 307.2 million select/set pairs per second in the
+[cross-tree benchmark](../../../../research/scheduling_locality/results/README.md#selection-policy).
+If you use preferred ranges, measure how long ready work waits when the
+[worker for a range pauses](../../../../research/scheduling_locality/results/service-delay.md).
 
 - `signal_set<0>` scans in circular numeric order for a stable population.
   It revisits the starting leaf if the scan began partway through it.
@@ -216,7 +224,9 @@ Publishers and selectors update only the counter for the tree they use.
 An idle selector holds the condition variable's mutex and registers on
 each tree in turn. It sleeps only if all registrations succeed. A publisher
 on a tree already checked must acquire the same mutex to wake the selector
-before publishing. Process-shared sets use one counter for the whole set.
+before publishing. Process-shared blocking sets use one counter for the whole
+set, so publishers and selectors on different trees still update the same
+cache line.
 
 The low 61 bits of [the state word](../blocking_state.h) hold the count.
 The top bit records that one or more selectors may be waiting. A selector
