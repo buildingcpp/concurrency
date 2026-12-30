@@ -50,11 +50,17 @@
 --- a/library/work_contract/work_contract_shared_state.h
 +++ b/library/work_contract/work_contract_shared_state.h
 @@ -111,4 +111,5 @@
-             auto & contract = contracts_[index];
-             auto state = contract.state_.load(std::memory_order_acquire);
+             auto & state = contracts_[index].state_;
+             auto observed = state.load(std::memory_order_acquire);
 +            probe::stop_at(probe::loaded);
-
-             // Atomically validate the handle generation and set schedule.  Signal
+             if ((observed & generation_mask) != generation)
+                 return;
+@@ -130,4 +131,5 @@
+             if (observed == (generation | execute_flag))
+             {
++                probe::stop_at(probe::executing);
+                 if (state.compare_exchange_strong(observed, generation | execute_flag | schedule_flag,
+                         std::memory_order_acq_rel, std::memory_order_acquire))
 @@ -145,4 +146,5 @@
              auto & contract = contracts_[index];
              auto state = contract.state_.load(std::memory_order_acquire);

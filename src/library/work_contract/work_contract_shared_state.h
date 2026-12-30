@@ -108,27 +108,34 @@ namespace bcpp::concurrency
             auto index = static_cast<std::uint64_t>(contractId);
             if ((not contractId.valid()) || (index >= contracts_.size()))
                 return;
-            auto & contract = contracts_[index];
-            auto state = contract.state_.load(std::memory_order_acquire);
+            auto & state = contracts_[index].state_;
+            auto observed = state.load(std::memory_order_acquire);
+            if ((observed & generation_mask) != generation)
+                return;
 
-            // Atomically validate the handle generation and set schedule.  Signal
-            // only when this call schedules a contract that is not executing;
-            // an executing contract is cooperatively signalled during its cleanup.
-            for (;;)
+            if (state.compare_exchange_strong(observed, observed | schedule_flag,
+                    std::memory_order_acq_rel, std::memory_order_acquire))
             {
-                std::uint64_t flags = state & flags_mask;
-                auto expected = generation | flags;
-                auto next = generation | flags | schedule_flag;
-                if (contract.state_.compare_exchange_weak(expected, next, std::memory_order_acq_rel, std::memory_order_acquire))
-                {
-                    if ((flags & (schedule_flag | execute_flag)) == 0)
-                        signalSet_.set(contractId.to_signal_id());
-                    return;
-                }
-                state = expected;
-                if ((state & generation_mask) != generation)
-                    return;
+                if ((observed & (schedule_flag | execute_flag)) == 0)
+                    signalSet_.set(contractId.to_signal_id());
+                return;
             }
+            if ((observed & generation_mask) != generation)
+                return;
+
+            // A failed CAS only reads. Publish this producer's writes even if
+            // its request coalesces with a schedule already in progress.
+            observed = state.fetch_add(0, std::memory_order_acq_rel);
+            if (observed == (generation | execute_flag))
+            {
+                if (state.compare_exchange_strong(observed, generation | execute_flag | schedule_flag,
+                        std::memory_order_acq_rel, std::memory_order_acquire))
+                    return;
+                // If the worker finished, the failed CAS can now report idle.
+            }
+            if ((observed == generation) && state.compare_exchange_strong(observed, generation | schedule_flag,
+                    std::memory_order_acq_rel, std::memory_order_acquire))
+                signalSet_.set(contractId.to_signal_id());
         }
 
 

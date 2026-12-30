@@ -17,9 +17,26 @@ first tree with free slots. Execution uses the default selector.
 
 ## State transitions
 
-[`schedule` and `release`](../work_contract_shared_state.h) compare the handle's
-generation and update the flags in one compare-and-exchange. A conflicting
-update forces a retry. A generation mismatch ends the operation.
+[`schedule()`](../work_contract_shared_state.h) first tries one strong compare-and-exchange
+(CAS) on the slot word, including the handle’s generation. On success, a caller
+that found the slot idle publishes the signal. A generation mismatch ends the call.
+
+If another thread changes the flags before that CAS, the caller performs an
+acquire-release `fetch_add(0)`. This publishes the caller’s preceding writes
+even when a pending request already covers the call. The value returned by
+the zero-add determines the remaining work.
+
+- **Executing (`E`).** Try once to set `S`. If the worker has finished, the
+  failed CAS supplies the new state, which may now be idle.
+- **Idle.** Try once to set `S` and publish on success. For the same generation
+  to leave idle since the zero-add, another request must already have scheduled
+  work or requested release.
+- **Scheduled, releasing, or a different generation.** Return. Every CAS that
+  changes flags compares the full generation and flags together.
+
+This bounds the slot update to three strong CAS attempts and one zero-add.
+Signal Tree publication is a separate step. `release()` retries a conflicting
+flag update until it succeeds or observes a different generation.
 
 | Event | Before | After | Who publishes the next signal? |
 |---|---|---|---|
@@ -76,13 +93,14 @@ workers depend on publication, even on [dedicated cores](../../../../README.md#p
 orders writes before `set()` with reads after selection of that ID.
 This transfers the non-atomic callable from creator to worker. Scheduling
 and release use acquire-release CAS, with acquire loads and failure ordering.
-The worker's atomic increment observes pending requests. Its acquire-release
+When scheduling requests coalesce after the zero-add, subsequent slot RMWs
+carry its release through to the worker’s acquiring increment. Its acquire-release
 clear of `E` orders completion with the next request or republication.
 
 Erasure destroys the callables, stores the next generation with release
 ordering, then publishes the free slot. The next creator selects that slot
 and reads its generation with acquire ordering. A stale handle cannot
-modify a later occupant unless the 48-bit generation wraps after
+schedule or release a later occupant unless the 48-bit generation wraps after
 `2^48` increments of that slot.
 
 ## Caller obligations

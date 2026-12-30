@@ -14,10 +14,11 @@
 
 namespace probe
 {
-    enum point { none, leaf, root, loaded, cleared, selected, registered, published };
+    enum point { none, leaf, root, loaded, executing, cleared, selected, registered, published };
 
     struct gate
     {
+        point nextPoint{none};
         std::binary_semaphore entered{0};
         std::binary_semaphore resume{0};
 
@@ -27,12 +28,13 @@ namespace probe
     thread_local point target = none;
     thread_local gate * pause{};
 
-    // Stop once on the designated thread. Retries must be free to complete.
+    // A test can name a second pause on the same thread.
     void stop_at(point here)
     {
         if (here == target)
         {
-            target = none;
+            target = pause->nextPoint;
+            pause->nextPoint = none;
             pause->entered.release();
             pause->resume.acquire();
         }
@@ -228,6 +230,63 @@ namespace
     }
 
 
+    void schedule_as_worker_finishes(bool recycleSlot)
+    {
+        work_contract_group<64> group({.capacity_ = 64});
+        signal_id hint{0};
+        unsigned runs{};
+        std::binary_semaphore entered{0}, finish{0};
+        auto handle = group.create_contract([&]
+        {
+            if (++runs == 1)
+            {
+                entered.release();
+                finish.acquire();
+                if (recycleSlot)
+                    this_contract::release();
+            }
+        }, initial_state::scheduled);
+
+        std::vector<work_contract> occupants;
+        if (recycleSlot)
+            for (std::size_t i = 1; i < group.capacity(); ++i)
+                occupants.push_back(group.create_contract([] {}));
+
+        // The producer reads scheduled. Let the worker take the callback
+        // before the producer's first CAS, so its zero-add observes executing.
+        probe::gate producerGate;
+        producerGate.nextPoint = probe::executing;
+        auto producer = probe::run(probe::loaded, producerGate, [&] { handle.schedule(); });
+        producerGate.wait();
+        std::jthread worker([&]
+        {
+            signal_id workerHint{0};
+            assert(group.execute_next_contract(workerHint));
+        });
+        assert(entered.try_acquire_for(std::chrono::seconds{3}));
+        producerGate.resume.release();
+        producerGate.wait();
+
+        // The producer is about to request a follow-up from the executing state.
+        // Finish that callback before the CAS, leaving an idle or recycled slot.
+        finish.release();
+        worker.join();
+        work_contract replacement;
+        if (recycleSlot)
+        {
+            assert(group.execute_next_contract(hint) && !handle);
+            replacement = group.create_contract([] { assert(false && "stale schedule ran the replacement"); });
+            assert(replacement);
+        }
+        producerGate.resume.release();
+        producer.join();
+
+        if (!recycleSlot)
+            assert(group.execute_next_contract(hint) && runs == 2);
+        assert(!group.execute_next_contract(hint));
+    }
+
+
     void release_after_selection()
     {
         unsigned runs{}, releases{};
@@ -310,6 +369,8 @@ int main()
         pause_after_publication<0>(round);
         pause_after_publication<1>(round);
         pause_after_publication<2>(round);
+        schedule_as_worker_finishes(false);
+        schedule_as_worker_finishes(true);
     }
-    std::puts("PASS 100 rounds x 20 forced schedules (including 600 first and 600 second publications)");
+    std::puts("PASS 100 rounds x 22 forced schedules (including 600 first and 600 second publications)");
 }
