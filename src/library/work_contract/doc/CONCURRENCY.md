@@ -11,9 +11,9 @@ release requests to executors. Each slot has one atomic 64-bit word.
 
 `S` requests service, `E` marks execution and `R` requests terminal release.
 An idle contract and a free slot both have zero flags. Only a free slot
-can be selected from `available_`. Creation uses the
-[densest selector](../../signal_tree/doc/README.md#selection-order) within the
-first tree with free slots. Execution uses the default selector.
+can be selected from `available_`. Creation rotates the starting tree, skips
+full trees, and uses the [densest selector](../../signal_tree/doc/README.md#selection-order)
+within the first tree with a free slot. Execution uses the default selector.
 
 ## State transitions
 

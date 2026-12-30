@@ -236,6 +236,7 @@ namespace bcpp::concurrency
         std::atomic<bool>                               stopped_{false};
 
         std::atomic<signal_id>                          groupHint_{signal_id{0}};
+        std::atomic<std::uint64_t>                      nextAvailableTreeIndex_{0};
 
     }; // class work_contract_group
 
@@ -363,10 +364,24 @@ inline auto bcpp::concurrency::work_contract_group<signals_per_subtree, Mode>::c
     work_contract::initial_state initialState
 ) -> work_contract
 {
-    signal_id hint{0};
+    auto const treeCount = capacity() / signals_per_subtree;
+    auto const firstTree = treeCount == 1 ? 0 : nextAvailableTreeIndex_.fetch_add(1, std::memory_order_relaxed) % treeCount;
+    signal_id hint{firstTree * signals_per_subtree};
     auto selected = sharedState_->available_.template select<densest_child_selector>(hint);
     if (not selected.valid())
+    {
+        if (treeCount > 1)
+            nextAvailableTreeIndex_.fetch_add(treeCount - 1, std::memory_order_relaxed);
         return {};
+    }
+
+    // The first tree was counted above. Also advance past any full trees the scan skipped.
+    auto const selectedTree = static_cast<std::uint64_t>(selected) / signals_per_subtree;
+    if (selectedTree != firstTree)
+    {
+        auto const skipped = selectedTree > firstTree ? selectedTree - firstTree : treeCount - firstTree + selectedTree;
+        nextAvailableTreeIndex_.fetch_add(skipped, std::memory_order_relaxed);
+    }
     auto_return_available_signal autoReturnAvailableSignal(selected, sharedState_->available_);
 
     std::function<void()> work{std::forward<WorkFunction>(workFunction)};

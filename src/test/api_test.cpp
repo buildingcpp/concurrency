@@ -75,6 +75,42 @@ void test_capacity(wc_test::suite & suite)
 
 
 //=============================================================================
+void test_creation_rotates_trees(wc_test::suite & suite)
+{
+    using namespace bcpp::concurrency;
+    constexpr std::size_t width = 64;
+    constexpr std::size_t treeCount = 3;
+    work_contract_group<width> group({.capacity_ = width * treeCount});
+    signal_id hint{0};
+    std::size_t tree{};
+    auto create = [&]
+    {
+        return group.create_contract([&] { tree = static_cast<std::uint64_t>(this_contract::get_id()) / width; },
+                work_contract::initial_state::scheduled);
+    };
+
+    std::vector<work_contract> handles;
+    bool rotated = true;
+    for (std::size_t i = 0; i < group.capacity(); ++i)
+    {
+        handles.push_back(create());
+        rotated &= handles.back().is_valid() && group.execute_next_contract(hint) && tree == i % treeCount;
+    }
+    suite.check(rotated, "creation rotates across three trees until the group is full");
+
+    // Leave two free slots in tree 1 and one in tree 2. The next search starts at full tree 0.
+    handles[1].release();
+    handles[4].release();
+    handles[2].release();
+    wc_test::drain(group, hint);
+    auto first = create();
+    suite.check(first && group.execute_next_contract(hint) && tree == 1, "creation skips a full starting tree");
+    auto second = create();
+    suite.check(second && group.execute_next_contract(hint) && tree == 2, "creation resumes after the tree that supplied the slot");
+}
+
+
+//=============================================================================
 void test_creation_and_exhaustion(wc_test::suite & suite)
 {
     bcpp::concurrency::work_contract_group<64> group({.capacity_ = 65});
@@ -185,6 +221,7 @@ int main()
     test_id_hash(suite);
     test_default_handle(suite);
     test_capacity(suite);
+    test_creation_rotates_trees(suite);
     test_creation_and_exhaustion(suite);
     test_creation_exception_safety(suite);
     test_initial_state_and_empty_execution(suite);
