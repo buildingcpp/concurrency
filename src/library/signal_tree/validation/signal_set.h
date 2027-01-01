@@ -18,10 +18,14 @@ namespace bcpp::concurrency::compile_time_validation
     using shared_blocking_signal_set = shared_signal_set<0, synchronization_mode::blocking>;
 
     static_assert(std::constructible_from<external_signal_set, external_tree_span>);
+    static_assert(std::constructible_from<blocking_signal_set, external_tree_span>);
     static_assert(std::constructible_from<shared_nonblocking_signal_set, external_tree_span>);
+    static_assert(not std::constructible_from<shared_blocking_signal_set, external_tree_span>);
+    static_assert(std::constructible_from<shared_blocking_signal_set, external_tree_span,
+            typename shared_blocking_signal_set::shared_state_type &>);
     static_assert(std::same_as<shared_nonblocking_signal_set,
             signal_set<0, synchronization_mode::non_blocking,
-                    process_sharing::process_shared>>);
+                    interprocess_mode::process_shared>>);
 
 
     template <std::size_t N>
@@ -53,16 +57,7 @@ namespace bcpp::concurrency::compile_time_validation
 
     static_assert(not has_timed_select<signal_set<0>>);
     static_assert(has_simple_signal_api<signal_set<0>>);
-
-#ifndef BCPP_CONCURRENCY_POLLING_ONLY
-    static_assert(std::constructible_from<blocking_signal_set, external_tree_span>);
-#ifdef __linux__
-    static_assert(not std::constructible_from<shared_blocking_signal_set, external_tree_span>);
-    static_assert(std::constructible_from<shared_blocking_signal_set, external_tree_span,
-            typename shared_blocking_signal_set::shared_state_type &>);
-#endif
     static_assert(has_timed_select<blocking_signal_set>);
     static_assert(has_simple_signal_api<blocking_signal_set>);
-#endif
 
 } // namespace bcpp::concurrency::compile_time_validation

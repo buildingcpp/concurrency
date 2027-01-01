@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../node_traits.h"
+#include <library/signal_tree/node_traits.h>
 
 #include <concepts>
 #include <cstddef>

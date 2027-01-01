@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- Work Contract polling and in-process blocking groups can build on macOS
-  without Linux futex headers. The CI matrix includes a native Apple Clang
-  job for pull requests, release branches and version tags.
+- Concurrency supports Linux and macOS 14.4 or later in all modes.
+  Polling and blocking use the same headers. Remove the former
+  `BCPP_CONCURRENCY_POLLING_ONLY` definition from consumer builds.
+  Apple Clang CI now runs the process-shared Signal Set tests on macOS.
+- Replace `bcpp::concurrency::process_sharing` with `bcpp::interprocess_mode`
+  from `<include/interprocess_mode.h>`. The enumerators remain `process_private`
+  and `process_shared`.
+  Rebuild binaries that expose Signal Set instantiations across a library boundary.
 - Work Contract groups now admit exactly the configured number of live contracts.
   Previous versions rounded capacity up to a whole signal tree. If an application
   used those extra slots, request them explicitly. A capacity of zero admits no contracts.

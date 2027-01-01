@@ -10,8 +10,8 @@ enables runtime tests through `SIGNAL_TREE_BUILD_TESTS`.
 | [Set](../../../test/signal_tree/signal_set_test.cpp) | Sharding, shared storage, circular scans, invalid IDs and hints |
 | [Selection contract](../../../test/signal_tree/selection_contract_test.cpp) | Draining stable populations across policies and hints |
 | [Concurrency](../../../test/signal_tree/signal_tree_concurrency_test.cpp) | One root transition per fill or drain, duplicate publication, exclusive selection and payload visibility |
-| [Blocking](../../../test/signal_tree/blocking_signal_set_test.cpp) | Explicit initialization at depths 0–2, preloaded trees, duplicate cancellation, a paused notifier, publication or stop before futex entry, deadlines and forced retries during a reservation |
-| [Process sharing](../../../test/signal_tree/process_shared_signal_set_test.cpp) | A child drains a preloaded signal and then receives a new signal from its parent through shared memory |
+| [Blocking](../../../test/signal_tree/blocking_signal_set_test.cpp) | Explicit initialization at depths 0–2, preloaded trees, duplicate cancellation, a paused notifier, publication or stop before kernel wait entry, deadlines and forced retries during a reservation |
+| [Process sharing](../../../test/signal_tree/process_shared_signal_set_test.cpp) | A child drains a preloaded signal and then receives a new signal from its parent through shared memory. The System futex test checks that one wake reaches two children using a different virtual address |
 
 ```sh
 ctest --test-dir build --repeat until-fail:20 --output-on-failure -R 'signal_|selection_contract'

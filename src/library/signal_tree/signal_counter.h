@@ -1,22 +1,14 @@
 #pragma once
 
-#include "./process_sharing.h"
-
-#ifdef __linux__
-#include <linux/futex.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
+#include <include/futex.h>
+#include <include/interprocess_mode.h>
 
 #include <atomic>
 #include <bit>
-#include <cerrno>
 #include <chrono>
 #include <cstddef>
-#include <climits>
 #include <condition_variable>
 #include <cstdint>
-#include <ctime>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -25,8 +17,8 @@
 namespace bcpp::concurrency::detail
 {
 
-    template <process_sharing sharing>
-    class blocking_state;
+    template <interprocess_mode sharing>
+    class signal_counter;
 
 
     // Increment before tree.set(). Decrement on a duplicate or a successful
@@ -60,14 +52,14 @@ namespace bcpp::concurrency::detail
                     || (expected == waiting);
         }
 
-        void initialize(std::uint64_t signals) noexcept
+        void initialize(std::uint64_t count) noexcept
         {
-            state_.store(signals, std::memory_order_relaxed);
+            state_.store(count, std::memory_order_relaxed);
         }
 
     private:
 
-        friend class blocking_state<process_sharing::process_shared>;
+        friend class signal_counter<interprocess_mode::process_shared>;
 
         static constexpr std::uint64_t waiting = 1ull << 63;
         static constexpr std::uint64_t waking  = 1ull << 62;
@@ -76,31 +68,28 @@ namespace bcpp::concurrency::detail
     };
 
 
-    struct alignas(64) process_shared_blocking_state
+    struct alignas(64) shared_blocking_storage
     {
-        static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
-        static_assert(sizeof(std::atomic<std::uint64_t>) == sizeof(std::uint64_t));
-
         outstanding_signals signals_;
     };
 
 
     template <>
-    class blocking_state<process_sharing::process_private>
+    class signal_counter<interprocess_mode::process_private>
     {
     public:
 
-        explicit blocking_state(std::size_t treeCount) :
+        explicit signal_counter(std::size_t treeCount) :
             shards_(treeCount)
         {
         }
 
-        void initialize_signal_count(std::size_t treeId, std::uint64_t signals) noexcept
+        void initialize(std::size_t treeId, std::uint64_t count) noexcept
         {
-            shards_[treeId].initialize(signals);
+            shards_[treeId].initialize(count);
         }
 
-        void increment_signal_count(std::size_t treeId) noexcept
+        void increment(std::size_t treeId) noexcept
         {
             shards_[treeId].increment([this]
             {
@@ -109,10 +98,10 @@ namespace bcpp::concurrency::detail
             });
         }
 
-        void decrement_signal_count(std::size_t treeId) noexcept {shards_[treeId].decrement();}
+        void decrement(std::size_t treeId) noexcept {shards_[treeId].decrement();}
 
         template <typename Clock, typename Duration>
-        bool wait_until(std::chrono::time_point<Clock, Duration> deadline)
+        bool wait_if_zero(std::chrono::time_point<Clock, Duration> deadline)
         {
             std::unique_lock lock(mutex_);
             if (stopped_)
@@ -158,33 +147,37 @@ namespace bcpp::concurrency::detail
     };
 
 
-#ifdef __linux__
     template <>
-    class blocking_state<process_sharing::process_shared>
+    class signal_counter<interprocess_mode::process_shared>
     {
     public:
 
-        explicit blocking_state(process_shared_blocking_state & state) noexcept :
+        explicit signal_counter(shared_blocking_storage & state) noexcept :
             signals_(&state.signals_)
         {
         }
 
+        static void initialize(shared_blocking_storage & storage, std::uint64_t count) noexcept
+        {
+            storage.signals_.initialize(count);
+        }
+
         // All trees in a process-shared set use the same shared counter.
-        void increment_signal_count(std::size_t) noexcept
+        void increment(std::size_t) noexcept
         {
             signals_->increment([this]
             {
                 // Invalidate the kernel wait value before waking. Keep the
                 // notification obligation visible to other publishers.
                 signals_->state_.fetch_or(outstanding_signals::waking, std::memory_order_release);
-                wake();
+                system::futex::wake_all(get_futex_address());
             });
         }
 
-        void decrement_signal_count(std::size_t) noexcept {signals_->decrement();}
+        void decrement(std::size_t) noexcept {signals_->decrement();}
 
         template <typename Clock, typename Duration>
-        bool wait_until(std::chrono::time_point<Clock, Duration> deadline)
+        bool wait_if_zero(std::chrono::time_point<Clock, Duration> deadline)
         {
             if (stopped())
                 return false;
@@ -200,49 +193,38 @@ namespace bcpp::concurrency::detail
                 return false;
 
             auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - now);
-            auto seconds = std::chrono::duration_cast<std::chrono::seconds>(remaining);
-            auto nanoseconds = remaining - seconds;
-            ::timespec timeout
-            {
-                static_cast<::time_t>(seconds.count()),
-                static_cast<long>(nanoseconds.count())
-            };
-            constexpr auto expectedWaitState = static_cast<std::uint32_t>(outstanding_signals::waiting >> 32);
-            auto result = ::syscall(SYS_futex, futex_address(), FUTEX_WAIT, expectedWaitState,
-                    &timeout, nullptr, 0);
-            if ((result == -1) && (errno == ETIMEDOUT))
-                return false;
-            return not stopped();
+            constexpr auto expected = static_cast<std::uint32_t>(outstanding_signals::waiting >> 32);
+            return system::futex::wait_if_equal(get_futex_address(), expected, remaining) != system::futex::wait_result::timed_out
+                    && not stopped();
         }
 
         void stop() noexcept
         {
             signals_->state_.fetch_or(outstanding_signals::stopped, std::memory_order_release);
-            wake();
+            system::futex::wake_all(get_futex_address());
         }
 
     private:
+
+        // The kernel compares the four bytes containing the wait, wake and stop flags.
+        std::byte * get_futex_address() const noexcept
+        {
+            static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+            static_assert(sizeof(std::atomic<std::uint64_t>) == sizeof(std::uint64_t));
+            static_assert(std::endian::native == std::endian::little || std::endian::native == std::endian::big);
+            constexpr auto offset = (std::endian::native == std::endian::little) ? sizeof(std::uint32_t) : 0;
+            return reinterpret_cast<std::byte *>(&signals_->state_) + offset;
+        }
 
         bool stopped() const noexcept
         {
             return (signals_->state_.load(std::memory_order_acquire) & outstanding_signals::stopped) != 0;
         }
 
-        // Linux compares a 32-bit word. Use the half containing the flags.
-        // All C++ access to the word remains through the full 64-bit atomic.
-        void * futex_address() noexcept
-        {
-            constexpr auto offset = (std::endian::native == std::endian::little) ? sizeof(std::uint32_t) : 0;
-            return reinterpret_cast<std::byte *>(&signals_->state_) + offset;
-        }
-
-        void wake() noexcept
-        {
-            static_cast<void>(::syscall(SYS_futex, futex_address(), FUTEX_WAKE, INT_MAX, nullptr, nullptr, 0));
-        }
-
         outstanding_signals * signals_;
     };
-#endif
+
+    using process_private_signal_counter = signal_counter<interprocess_mode::process_private>;
+    using process_shared_signal_counter = signal_counter<interprocess_mode::process_shared>;
 
 } // namespace bcpp::concurrency::detail

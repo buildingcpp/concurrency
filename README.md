@@ -61,13 +61,13 @@ to see where availability tracking ends and ownership begins.
 
 ## Use with CMake
 
-Use a C++20 compiler and CMake 3.21 or later. In this checkout, polling
-and in-process blocking work contract groups use the same API on Linux
-and macOS. The macOS CI build uses Xcode 26. Process-shared blocking
-signal sets use Linux futexes.
+Concurrency requires a C++20 compiler, CMake 3.21 or later, and Linux or
+macOS 14.4 or later. On macOS, set `CMAKE_OSX_DEPLOYMENT_TARGET` to at least
+`14.4` and use an SDK that provides `<os/os_sync_wait_on_address.h>`.
+The same build supports polling, in-process blocking and process-shared blocking.
 
-Pin a release tag in your application's `CMakeLists.txt`. This example uses
-the `v0.2.0` tag and assumes that your source file is named `main.cpp`.
+Pin a release tag in your application's `CMakeLists.txt`. This Linux example
+uses `v0.2.0` and assumes that your source file is named `main.cpp`.
 
 ```cmake
 cmake_minimum_required(VERSION 3.21)
@@ -84,11 +84,7 @@ add_executable(example main.cpp)
 target_link_libraries(example PRIVATE bcpp::concurrency)
 ```
 
-On macOS with the `v0.2.0` tag, polling clients need
-`target_compile_definitions(example PRIVATE BCPP_CONCURRENCY_POLLING_ONLY)`.
-This checkout builds polling and in-process blocking groups without that definition.
-
-To try a local checkout before tagging, configure the application with
+For macOS support before the next release, configure the application with
 `-DFETCHCONTENT_SOURCE_DIR_BCPP_CONCURRENCY=/path/to/concurrency`.
 For an existing source tree, the [consumer example](src/test/consumer/CMakeLists.txt)
 uses `add_subdirectory`.
@@ -105,18 +101,19 @@ The [validation report](validation/results/2026-12-29/README.md) compares
 the blocking protocols in v0.1.0 and v0.2.0 and includes the overnight
 run, forced interleavings and sanitizer logs.
 
-CMake fetches a pinned revision of [buildingcpp/include](https://github.com/buildingcpp/include)
-on first configure.
+Applications link `bcpp::concurrency`. This revision fetches and links
+[buildingcpp/include](https://github.com/buildingcpp/include) and
+[buildingcpp/system](https://github.com/buildingcpp/system) automatically,
+reusing targets the application already provides. To build offline,
+point CMake at checkouts of the pinned revisions with
+`-DFETCHCONTENT_SOURCE_DIR_INCLUDE=/path/to/include` and
+`-DFETCHCONTENT_SOURCE_DIR_SYSTEM=/path/to/system`.
 
 ```sh
 cmake -S . -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
-
-For an offline build, download the [pinned include sources](https://github.com/buildingcpp/include/archive/531370628624c8764761598eac500c549fd018af.zip)
-in advance. Add `-DFETCHCONTENT_SOURCE_DIR_INCLUDE=/path/to/unpacked/include`
-to the first command, pointing at the directory containing `CMakeLists.txt`.
 
 [Signal Tree tests](src/library/signal_tree/doc/TESTING.md) ·
 [Work Contract tests](src/library/work_contract/doc/TESTING.md) ·

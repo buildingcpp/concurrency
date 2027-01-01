@@ -1,8 +1,8 @@
 #pragma once
 
 #include "./node_traits.h"
-#include "./process_sharing.h"
 
+#include <include/interprocess_mode.h>
 #include <include/synchronization_mode.h>
 
 #include <compare>
@@ -15,7 +15,7 @@
 namespace bcpp::concurrency
 {
 
-    template <std::size_t tree_depth, synchronization_mode mode, process_sharing sharing> class signal_set;
+    template <std::size_t tree_depth, synchronization_mode mode, interprocess_mode sharing> class signal_set;
 
 
     //==============================================================================
@@ -54,7 +54,7 @@ namespace bcpp::concurrency
 
         value_type value_ = std::numeric_limits<value_type>::max();
 
-        template <std::size_t, synchronization_mode, process_sharing> friend class signal_set;
+        template <std::size_t, synchronization_mode, interprocess_mode> friend class signal_set;
     };
 
 } // namespace bcpp::concurrency

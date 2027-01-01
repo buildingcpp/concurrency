@@ -1,4 +1,4 @@
-"""Replay the forced schedules and check three deliberate regressions in temporary copies."""
+"""Replay the forced schedules and check deliberate regressions in temporary copies."""
 
 import argparse
 import os
@@ -10,6 +10,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
+DEPS = HERE.parent / "build" / "_deps"
 
 
 def apply_patch(tree, name):
@@ -17,28 +18,36 @@ def apply_patch(tree, name):
                    cwd=tree, check=True)
 
 
-def patched_copy(work, name):
+def patched_copy(work, name, system):
     tree = work / name
     shutil.copytree(SRC / "library", tree / "library")
     shutil.copytree(SRC / "test", tree / "test")
+    shutil.copytree(system / "src/include", tree / "system/include")
+    shutil.copyfile(system / "src/test/futex_test.cpp", tree / "system/futex_test.cpp")
     apply_patch(tree, name)
     return tree
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("include", type=Path, help="root of the pinned buildingcpp/include checkout")
+    parser.add_argument("include", type=Path, nargs="?", default=DEPS / "include-src",
+                        help="root of buildingcpp/include (default: build/_deps/include-src)")
+    parser.add_argument("--system", type=Path, default=DEPS / "system-src",
+                        help="root of buildingcpp/system (default: build/_deps/system-src)")
     args = parser.parse_args()
+    system = args.system.resolve()
+    if not (system / "src/include/futex.h").is_file():
+        parser.error("expected src/include/futex.h under the system checkout")
     headers = args.include.resolve() / "src"
-    if not (headers / "include/synchronization_mode.h").is_file():
-        parser.error("expected src/include/synchronization_mode.h under the include checkout")
+    if not (headers / "include/interprocess_mode.h").is_file():
+        parser.error("expected src/include/interprocess_mode.h under the include checkout")
 
     compiler = os.environ.get("CXX", "c++")
     subprocess.run([compiler, "--version"], check=True)
-    common = [compiler, "-std=c++20", "-pthread", "-Wall", "-I.", "-I", headers]
+    common = [compiler, "-std=c++20", "-pthread", "-Wall", "-I.", "-Isystem", "-I", headers]
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        tree = patched_copy(work, "pauses")
+        tree = patched_copy(work, "pauses", system)
         for flags in (["-O2"], ["-O1", "-g", "-fno-omit-frame-pointer", "-fsanitize=address,undefined"],
                       ["-O1", "-g", "-fno-omit-frame-pointer", "-fsanitize=thread"]):
             print("Forced schedules", *flags, flush=True)
@@ -48,12 +57,14 @@ def main():
                            env=dict(os.environ, UBSAN_OPTIONS="halt_on_error=1", TSAN_OPTIONS="halt_on_error=1"))
 
         apply_patch(tree, "delayed_wake")
-        mutations = patched_copy(work, "mutations")
+        mutations = patched_copy(work, "mutations", system)
         for directory, sources, expected in [
             (tree, [HERE / "interleavings.cpp"],
              "[fail] waiter did not select before the publisher resumed"),
             (mutations, ["test/signal_tree/blocking_signal_set_test.cpp", "library/work_contract/work_contract_this.cpp"],
              "[fail] the retry must choose a live leaf and discard the failed attempt's hint state"),
+            (mutations, ["system/futex_test.cpp"],
+             "[fail] one shared wake must release both children at another address"),
             (mutations, ["test/generation_test.cpp", "library/work_contract/work_contract_this.cpp"],
              "FAIL: the slot stays occupied during the release handler"),
         ]:

@@ -1,4 +1,4 @@
-#include "test_support.h"
+#include "./test_support.h"
 
 #include <library/signal_tree.h>
 #include <include/synchronization_mode.h>
@@ -57,7 +57,24 @@ namespace
     }
 
 
-#ifdef __linux__
+    void idle_shared_wait_reaches_deadline()
+    {
+        using namespace bcpp::concurrency;
+        using clock = std::chrono::steady_clock;
+        detail::shared_blocking_storage storage;
+        detail::process_shared_signal_counter state{storage};
+        // A wait on the count half would see a mismatch on every attempt.
+        // Permit a spurious return from a wait on the flags.
+        for (int attempt = 0; attempt < 3; ++attempt)
+        {
+            auto deadline = clock::now() + 10ms;
+            if (!state.wait_if_zero(deadline) && clock::now() >= deadline)
+                return;
+        }
+        test_support::require(false, "an empty shared set must sleep on the registered wait flag");
+    }
+
+
     void signal_count_balance()
     {
         using namespace bcpp::concurrency;
@@ -84,10 +101,10 @@ namespace
     }
 
 
-    struct pause_before_futex
+    struct pause_before_kernel_wait
     {
         using duration = std::chrono::steady_clock::duration;
-        using time_point = std::chrono::time_point<pause_before_futex>;
+        using time_point = std::chrono::time_point<pause_before_kernel_wait>;
 
         static inline std::binary_semaphore registered{0};
         static inline std::binary_semaphore resume{0};
@@ -106,15 +123,15 @@ namespace
     {
         using namespace bcpp::concurrency;
         using test_support::require;
-        using clock = pause_before_futex;
+        using clock = pause_before_kernel_wait;
 
-        detail::process_shared_blocking_state storage;
-        detail::blocking_state<process_sharing::process_shared> state{storage};
+        detail::shared_blocking_storage storage;
+        detail::process_shared_signal_counter state{storage};
         std::binary_semaphore returned{0};
         bool retry = false;
         std::jthread worker([&]
         {
-            retry = state.wait_until(clock::time_point{} + 5s);
+            retry = state.wait_if_zero(clock::time_point{} + 5s);
             returned.release();
         });
 
@@ -122,7 +139,7 @@ namespace
         if (stop)
             state.stop();
         else
-            state.increment_signal_count(0);
+            state.increment(0);
         clock::resume.release();
 
         auto prompt = returned.try_acquire_for(2s);
@@ -132,11 +149,10 @@ namespace
         require(prompt, "a completed wake must invalidate the kernel wait value");
         require(retry == (not stop), "only publication should cause another scan");
         if (not stop)
-            state.decrement_signal_count(0);
+            state.decrement(0);
     }
 
 
-#endif
 
     void ordinary_select_remains_immediate()
     {
@@ -580,8 +596,8 @@ int main()
             blocking_signal_set<2> signals{64};
             timed_select_expires_during_reservation(signals);
         });
-#ifdef __linux__
         test_support::run("signal count balance", signal_count_balance);
+        test_support::run("idle shared wait", idle_shared_wait_reaches_deadline);
         test_support::run("publication before kernel wait", [] { wake_before_kernel_wait(false); });
         test_support::run("stop before kernel wait", [] { wake_before_kernel_wait(true); });
         test_support::run("shared_signal_set<0> explicit initialization",
@@ -598,7 +614,6 @@ int main()
             shared_set signals{trees, state};
             timed_select_expires_during_reservation(signals);
         });
-#endif
         test_support::run("one transition wakes multiple selectors",
                 one_transition_wakes_multiple_selectors);
         test_support::run("signal_set<0> concurrent blocking shard transitions",

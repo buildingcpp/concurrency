@@ -196,9 +196,14 @@ For [low-latency polling](../../../../README.md#polling-and-blocking), run
 `select(hint)` in a loop on a dedicated core. The default nonblocking set
 skips wakeup accounting entirely. If a producer sets the first bit in an
 empty multi-level tree and pauses before [updating the root](#publication-and-reservation),
-a poll can still find the tree empty. A polling-only translation unit can
-define `BCPP_CONCURRENCY_POLLING_ONLY` before the first library include to
-exclude the blocking implementation and its CV and Linux futex headers.
+a poll can still find the tree empty. Polling also works with trees in shared memory.
+
+The third `signal_set` template argument is `bcpp::interprocess_mode`, defined
+in `<include/interprocess_mode.h>`. With `interprocess_mode::process_private`
+(the default), a blocking set keeps its wait state in the local process.
+The `shared_signal_set` alias selects `interprocess_mode::process_shared`.
+The caller maps the same backing storage for the trees and, when blocking,
+the wait state. Each process can map that storage at a different virtual address.
 
 For general-purpose applications, blocking mode lets idle workers sleep
 without dedicating a core to each worker.
@@ -228,7 +233,7 @@ before publishing. Process-shared blocking sets use one counter for the whole
 set, so publishers and selectors on different trees still update the same
 cache line.
 
-The low 61 bits of [the state word](../blocking_state.h) hold the count.
+The low 61 bits of [the state word](../signal_counter.h) hold the count.
 The top bit records that one or more selectors may be waiting. A selector
 can set that bit only while the count is zero. If a publisher increments
 the count first, the selector yields and scans again. If the selector
@@ -240,8 +245,10 @@ The count stays positive while the publishers clear the bit, preventing
 new waiters from registering on that counter. A timeout or a partial scan
 can leave wait bits set and cause extra notifications later.
 
-On Linux the shared futex compares the upper 32 bits of the same atomic
-word. Two additional flags indicate a wake in progress and permanent
+The System futex (`<include/futex.h>`) compares the upper
+32 bits of the same atomic word. Linux uses a shared futex. macOS targets
+14.4 or later use the process-shared address wait and wake operations.
+Two additional flags indicate a wake in progress and permanent
 stop. A publisher sets the wake flag before calling the kernel and clears
 both wake and wait flags afterwards. A process delayed between registration
 and the system call can only sleep again if a selector has registered on
@@ -267,7 +274,7 @@ operation. For blocking sets, all participants must use the same wakeup state.
   for one tree, and initializes each count from the corresponding root.
   This constructor can throw on allocation failure.
   After attachment, publish and select through that same blocking set.
-- **Process-shared blocking (Linux).** Place the trees and a `shared_state_type` in shared
+- **Process-shared blocking (Linux and macOS 14.4+).** Place the trees and a `shared_state_type` in shared
   memory. Empty trees and a freshly constructed state are ready to use.
   Each process attaches with `set_type signals{trees, state}`. Attachment
   preserves the count, waiting flags and stop state.

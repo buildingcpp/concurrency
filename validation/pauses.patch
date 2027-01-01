@@ -1,16 +1,16 @@
---- a/library/signal_tree/blocking_state.h
-+++ b/library/signal_tree/blocking_state.h
-@@ -126,4 +126,5 @@
+--- a/library/signal_tree/signal_counter.h
++++ b/library/signal_tree/signal_counter.h
+@@ -117,4 +117,5 @@
              // Every wake, including a spurious one, returns to the tree scan.
              // A new sleep must register again even if another selector won.
 +            probe::stop_at(probe::registered);
              return conditionVariable_.wait_until(lock, deadline) != std::cv_status::timeout
                      && not stopped_;
-@@ -207,3 +208,4 @@
-             constexpr auto expectedWaitState = static_cast<std::uint32_t>(outstanding_signals::waiting >> 32);
+@@ -196,3 +197,4 @@
+             constexpr auto expected = static_cast<std::uint32_t>(outstanding_signals::waiting >> 32);
 +            probe::stop_at(probe::registered);
-             auto result = ::syscall(SYS_futex, futex_address(), FUTEX_WAIT, expectedWaitState,
-                     &timeout, nullptr, 0);
+             return system::futex::wait_if_equal(get_futex_address(), expected, remaining) != system::futex::wait_result::timed_out
+                     && not stopped();
 --- a/library/signal_tree/signal_set.h
 +++ b/library/signal_tree/signal_set.h
 @@ -212,4 +212,5 @@
@@ -18,7 +18,7 @@
 +    probe::stop_at(probe::published);
      if constexpr (blocking)
          if (not published)
-             blockingState_.decrement_signal_count(treeId);
+             signalCounter_.decrement(treeId);
 --- a/library/signal_tree/signal_tree.h
 +++ b/library/signal_tree/signal_tree.h
 @@ -260,4 +260,5 @@

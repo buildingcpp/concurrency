@@ -34,13 +34,11 @@ namespace bcpp::concurrency::compile_time_validation
     static_assert(work_contract_group<>::default_capacity == 512);
     static_assert(work_contract_group<64>::signals_per_subtree_v == 64);
     static_assert(not work_contract_group<>::blocking);
-#ifndef BCPP_CONCURRENCY_POLLING_ONLY
     static_assert(can_try_execute<blocking_work_contract_group<>>);
     static_assert(blocking_work_contract_group<>::blocking);
     static_assert(std::is_same_v<
             blocking_work_contract_group<64>,
             work_contract_group<64, synchronization_mode::blocking>>);
-#endif
 
     using deduced_group = decltype(work_contract_group(
             work_contract_group_configuration{.capacity_ = 64}));

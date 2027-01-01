@@ -21,7 +21,7 @@ namespace bcpp::concurrency
         }
 
         template <branch_node_traits_concept Traits>
-        [[gnu::always_inline]] constexpr std::size_t select(Traits, std::uint64_t /*hint*/,
+        constexpr std::size_t select(Traits, std::uint64_t /*hint*/,
                 std::uint64_t counters) const noexcept
         {
             return tournament<Traits, Traits::lanes_per_node>(counters);
@@ -32,7 +32,7 @@ namespace bcpp::concurrency
     private:
 
         template <typename Traits, std::uint64_t L>
-        [[gnu::always_inline]] static constexpr std::size_t tournament(std::uint64_t counters) noexcept
+        static constexpr std::size_t tournament(std::uint64_t counters) noexcept
         {
             if constexpr (L == 1)
             {

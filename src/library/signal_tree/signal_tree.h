@@ -51,7 +51,7 @@ namespace bcpp::concurrency
 namespace bcpp::concurrency
 {
 
-    template <std::size_t tree_depth, synchronization_mode mode, process_sharing sharing> class signal_set;
+    template <std::size_t tree_depth, synchronization_mode mode, interprocess_mode sharing> class signal_set;
 
 
     template <std::size_t tree_size>
@@ -137,7 +137,7 @@ namespace bcpp::concurrency
         bool empty() const noexcept;
 
         template <selector_concept<T::tree_size> Selector = fairness_selector>
-        [[gnu::always_inline]] inline select_result select(signal_id &) noexcept;
+        select_result select(signal_id &) noexcept;
 
     private:
 
@@ -166,7 +166,7 @@ namespace bcpp::concurrency
 
         std::array<aligned_node, layout::node_count> node_;
 
-        template <std::size_t, synchronization_mode, process_sharing> friend class signal_set;
+        template <std::size_t, synchronization_mode, interprocess_mode> friend class signal_set;
     };
 
     signal_tree() -> signal_tree<default_signal_tree_traits>;
@@ -180,7 +180,7 @@ namespace bcpp::concurrency
 //==============================================================================
 template <bcpp::concurrency::signal_tree_traits_concept T>
 template <bcpp::concurrency::selector_concept<T::tree_size> Selector>
-[[gnu::always_inline]] inline auto bcpp::concurrency::signal_tree<T>::select
+inline auto bcpp::concurrency::signal_tree<T>::select
 (
     signal_id & hint
 ) noexcept -> select_result

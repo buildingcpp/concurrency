@@ -1,4 +1,4 @@
-#include "test_support.h"
+#include "./test_support.h"
 
 #include <library/signal_tree/densest_child_selector.h>
 #include <library/signal_tree/signal_tree.h>

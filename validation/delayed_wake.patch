@@ -3,12 +3,12 @@
 @@ -208,9 +208,8 @@
      auto localSignal = signal_id{signalId.value_ & tree_capacity_mask};
 -    if constexpr (blocking)
--        blockingState_.increment_signal_count(treeId);
+-        signalCounter_.increment(treeId);
 -
      auto published = signalTrees_[treeId].set(localSignal).setSuccessful_;
      probe::stop_at(probe::published);
 +    if constexpr (blocking)
-+        blockingState_.increment_signal_count(treeId);
++        signalCounter_.increment(treeId);
      if constexpr (blocking)
          if (not published)
-             blockingState_.decrement_signal_count(treeId);
+             signalCounter_.decrement(treeId);

@@ -27,6 +27,8 @@ jobs:
           - name: Apple Clang Release (macOS ARM64)
             compiler: clang++
             runner: macos-26
+            deployment_target: '14.4'
+            options: -DCONCURRENCY_BUILD_LOCALITY=ON
           - name: Clang Release
             compiler: clang++
             options: -DCONCURRENCY_BUILD_LOCALITY=ON
@@ -36,10 +38,11 @@ jobs:
           - name: ThreadSanitizer
             compiler: clang++
             sanitizers: thread
-            # TSan observes threads within one process. Both Release jobs cover fork().
-            test_options: -E ^process_shared_signal_set_test$
+            # TSan observes threads within one process. Native Release jobs cover fork().
+            test_options: -E '^(process_shared_signal_set_test|bcpp_system_futex_test)$'
     env:
       CXX: ${{ matrix.compiler }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
       SANITIZERS: ${{ matrix.sanitizers }}
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       TSAN_OPTIONS: halt_on_error=1
@@ -62,13 +65,15 @@ jobs:
         run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --output-on-failure --no-tests=error ${{ matrix.test_options }}
+      - name: Require native macOS shared blocking coverage
+        if: runner.os == 'macOS'
+        run: ctest --test-dir build --output-on-failure --no-tests=error -R '^process_shared_signal_set_test$'
       - name: Replay forced interleavings and deliberate regressions
         if: matrix.name == 'Clang Release'
-        run: python3 validation/run_interleavings.py build/_deps/include-src
+        run: python3 validation/run_interleavings.py
       - name: Build and run a separate CMake consumer
         if: matrix.compiler == 'g++' || runner.os == 'macOS'
         run: |
-          cmake -S src/test/consumer -B consumer-build -DCMAKE_BUILD_TYPE=Release \
-            -DFETCHCONTENT_SOURCE_DIR_INCLUDE="$PWD/build/_deps/include-src"
+          cmake -S src/test/consumer -B consumer-build -DCMAKE_BUILD_TYPE=Release
           cmake --build consumer-build --parallel 4
-          ./consumer-build/consumer
+          ./consumer-build/consumer_test

@@ -29,3 +29,10 @@
 -    test_concurrent_slot_reuse(suite);
      return suite.finish();
  }
+--- a/system/include/platform/linux/futex.h
++++ b/system/include/platform/linux/futex.h
+@@ -27,3 +27,3 @@
+     {
+-        static_cast<void>(::syscall(SYS_futex, address, FUTEX_WAKE, INT_MAX, nullptr, nullptr, 0));
++        static_cast<void>(::syscall(SYS_futex, address, FUTEX_WAKE_PRIVATE, INT_MAX, nullptr, nullptr, 0));
+     }
