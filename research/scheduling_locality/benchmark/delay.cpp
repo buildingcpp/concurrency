@@ -1,14 +1,14 @@
-#include "cycles.h"
-#include "delay.h"
-#include "selection.h"
+#include "./cycles.h"
+#include "./delay.h"
+#include "./selection.h"
 
+#include <executable/benchmark/cpu_affinity.h>
 #include <library/work_contract.h>
 
 #include <atomic>
 #include <barrier>
 #include <charconv>
 #include <iostream>
-#include <sched.h>
 #include <span>
 #include <thread>
 
@@ -176,10 +176,7 @@ namespace locality
         {
             pool.emplace_back([&, i]
             {
-                cpu_set_t mask;
-                CPU_ZERO(&mask);
-                CPU_SET(test.cpus_[i], &mask);
-                if (sched_setaffinity(0, sizeof(mask), &mask) != 0)
+                if (!bcpp::concurrency::benchmark::set_cpu_affinity(test.cpus_[i]))
                     pinFailed = true;
                 selection search{test.policy_, i, width};
                 gate.arrive_and_wait();
@@ -258,7 +255,7 @@ namespace locality
             if (not selected.valid())
                 return;
             auto now = clock_type::now();
-            auto id = static_cast<std::size_t>(selected) + i * width;
+            auto id = static_cast<signal_id::value_type>(selected) + i * width;
             auto next = graph.next_[id];
             if (state.selected(id, now, next) && not publisher.set(signal_id{next}))
                 throw std::logic_error("Duplicate publication");
@@ -267,7 +264,7 @@ namespace locality
         {
             signal_id hint{0};
             for (auto id = publisher.select(hint); id.valid(); id = publisher.select(hint))
-                state.selected(static_cast<std::size_t>(id), {}, 0);
+                state.selected(static_cast<signal_id::value_type>(id), {}, 0);
         };
         run(test, graph, state, shard ? 0 : capacity / n, step, [] {}, drain);
     }
@@ -329,7 +326,7 @@ try
 {
     using namespace locality;
     if (argc < 7)
-        throw std::invalid_argument("Usage: scheduling_delay BACKEND LAYOUT POLICY active|pause|exit CPU CPU ... [--progress]");
+        throw std::invalid_argument("Usage: scheduling_delay_benchmark BACKEND LAYOUT POLICY active|pause|exit CPU CPU ... [--progress]");
     experiment test{argv[1], argv[2], argv[3], argv[4], {}};
     if (std::string_view{argv[argc - 1]} == "--progress")
     {
@@ -344,7 +341,7 @@ try
         std::size_t cpu{};
         auto end = text.data() + text.size();
         auto result = std::from_chars(text.data(), end, cpu);
-        if (result.ec != std::errc{} || result.ptr != end || cpu >= CPU_SETSIZE ||
+        if (result.ec != std::errc{} || result.ptr != end ||
             std::find(test.cpus_.begin(), test.cpus_.end(), cpu) != test.cpus_.end())
             throw std::invalid_argument("Expected distinct CPU numbers");
         test.cpus_.push_back(cpu);

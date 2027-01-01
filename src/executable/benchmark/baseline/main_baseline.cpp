@@ -3,10 +3,10 @@
 // Same driver, same output columns as ../main.cpp, built against a frozen
 // snapshot of the pre-rewrite work_contract so the two can be diffed directly.
 //
-//   usage: benchmark_baseline [duration_ms] [thread_counts_csv]
+//   usage: work_contract_baseline_benchmark [duration_ms] [thread_counts_csv]
 
 #include "./wc_adapter_baseline.h"   // pulls the frozen pre-rewrite work_contract
-#include <benchmark_driver.h>
+#include <executable/benchmark/benchmark_driver.h>
 
 #include <cstdio>
 
@@ -22,9 +22,9 @@ int main
     auto cfg = parse_config(argc, argv);
     if (cfg.help)
     {
-        std::printf("usage: benchmark_baseline [--csv] [--pcores|--ecores] [duration_ms] [thread_counts_csv]\n"
+        std::printf("usage: work_contract_baseline_benchmark [--csv] [--pcores|--ecores] [duration_ms] [thread_counts_csv]\n"
                     "  --csv               emit machine-readable rows (see header) instead of a table\n"
-                    "  --pcores            run only on performance (SMT) cores\n"
+                    "  --pcores            run only on identified performance cores\n"
                     "  --ecores            run only on efficiency cores\n"
                     "  duration_ms         wall-clock window per data point   (default 500)\n"
                     "  thread_counts_csv   e.g. \"1,2,4,8,16\"                  (default 1..#cores)\n");
@@ -32,7 +32,7 @@ int main
     }
 
     if (not cfg.cores.empty())
-        set_cpu_affinity(cfg.cores.front());
+        require_cpu_affinity(cfg.cores.front());
 
     if (cfg.csv)
     {
@@ -43,7 +43,10 @@ int main
         std::printf("================================================================================\n");
         std::printf("work_contract throughput benchmark  (pre-rewrite baseline)\n");
         std::printf("  hardware threads     = %u\n", std::thread::hardware_concurrency());
-        std::printf("  core set             = %s (%zu cores, one thread per core)\n", name_of(cfg.selection), cfg.cores.size());
+        if (cfg.cores.empty())
+            std::puts("  core set             = unpinned");
+        else
+            std::printf("  core set             = %s (%zu cores, one thread per core)\n", name_of(cfg.selection), cfg.cores.size());
         std::printf("  duration/point       = %lld ms\n", (long long)cfg.duration.count());
         std::printf("  contracts            = %zu\n", max_tasks);
         std::printf("================================================================================\n");

@@ -1,4 +1,4 @@
-#include "cycles.h"
+#include "./cycles.h"
 
 #include <library/signal_tree/densest_child_selector.h>
 
@@ -25,7 +25,7 @@ namespace locality
             auto selected = available.select<densest_child_selector>(hint).signal_;
             if (not selected.valid())
                 throw std::runtime_error("Densest placement ran out of IDs");
-            id = static_cast<std::size_t>(selected);
+            id = static_cast<signal_id::value_type>(selected);
         }
         return ids;
     }

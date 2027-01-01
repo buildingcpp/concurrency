@@ -15,5 +15,5 @@ PRIVATE
     bcpp::signal_tree
     fmt
     tbb
-    system
+    benchmark_cpu_affinity
 )

@@ -1,8 +1,9 @@
 #pragma once
 
-#include "cycles.h"
-#include "selection.h"
+#include "./cycles.h"
+#include "./selection.h"
 
+#include <executable/benchmark/cpu_affinity.h>
 #include <algorithm>
 #include <atomic>
 #include <barrier>
@@ -10,7 +11,6 @@
 #include <cmath>
 #include <iostream>
 #include <numeric>
-#include <sched.h>
 #include <stdexcept>
 #include <thread>
 
@@ -115,10 +115,7 @@ namespace locality
         {
             pool.emplace_back([&, i]
             {
-                cpu_set_t mask;
-                CPU_ZERO(&mask);
-                CPU_SET(test.cpus_[i], &mask);
-                if (sched_setaffinity(0, sizeof(mask), &mask) != 0)
+                if (!bcpp::concurrency::benchmark::set_cpu_affinity(test.cpus_[i]))
                     pinFailed = true;
 
                 selection search{test.policy_, i, width};

@@ -29,7 +29,7 @@ All options default to `OFF`. Executables go in `build/bin/`.
 | CMake option | Targets | Measurement |
 |---|---|---|
 | `SIGNAL_TREE_BUILD_BENCHMARK` | [`signal_tree_benchmark`](src/executable/signal_tree_benchmark/main.cpp) | Select/set throughput, service distance and coverage |
-| `WORK_CONTRACT_BUILD_BENCHMARK` | [`benchmark`](src/executable/benchmark/main.cpp), [`benchmark_baseline`](src/executable/benchmark/baseline/main_baseline.cpp) | Current and earlier WC implementations across task sizes and worker counts |
+| `WORK_CONTRACT_BUILD_BENCHMARK` | [`work_contract_benchmark`](src/executable/benchmark/main.cpp), [`work_contract_baseline_benchmark`](src/executable/benchmark/baseline/main_baseline.cpp) (frozen Linux comparison) | Current and earlier WC implementations across task sizes and worker counts |
 
 The separate [scheduling locality study](research/scheduling_locality/README.md)
 compares workloads where the next ready ID stays in one leaf or moves to
@@ -38,8 +38,12 @@ another tree. Enable `CONCURRENCY_BUILD_LOCALITY` to build it.
 The Signal Tree benchmark fetches the pinned queue libraries and needs
 Boost development headers on the build machine.
 
-The Signal Tree driver requests CPUs 16–31 for its threads. Check the CPU
-list in the driver against the test machine. The [workloads](src/library/signal_tree/doc/TESTING.md#benchmarks)
+On Linux the default sweep uses one allowed logical CPU per physical core.
+To specify the Signal Tree workers explicitly, pass their CPU IDs, for example
+`build/bin/signal_tree_benchmark 2 4 6 8`. Work Contract's `--pcores` and
+`--ecores` require identified CPUs of the requested kind. On macOS the default
+benchmarks run unpinned. A run requesting exact placement must be able to pin
+every worker. The [workloads](src/library/signal_tree/doc/TESTING.md#benchmarks)
 determine which locality and fairness conclusions the measurements support.
 
 ## Talks

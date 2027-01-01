@@ -1,3 +1,13 @@
+if (SIGNAL_TREE_BUILD_BENCHMARK OR WORK_CONTRACT_BUILD_BENCHMARK OR CONCURRENCY_BUILD_LOCALITY)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_library(benchmark_cpu_affinity STATIC benchmark/platform/linux/cpu_affinity.cpp)
+    else()
+        add_library(benchmark_cpu_affinity STATIC benchmark/platform/generic/cpu_affinity.cpp)
+    endif()
+    target_link_libraries(benchmark_cpu_affinity PRIVATE system)
+    target_include_directories(benchmark_cpu_affinity PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+endif()
+
 if (WORK_CONTRACT_BUILD_EXAMPLES)
     add_subdirectory(1_demo)
     add_subdirectory(3_blocking_mode)

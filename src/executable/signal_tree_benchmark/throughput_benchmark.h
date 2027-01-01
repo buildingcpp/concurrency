@@ -114,8 +114,7 @@ namespace throughput_benchmark
     //==============================================================================
     inline void print_throughput_configuration_once
     (
-        std::chrono::nanoseconds testDuration,
-        std::size_t numThreads
+        std::chrono::nanoseconds testDuration
     )
     {
         static auto printed = false;
@@ -123,7 +122,6 @@ namespace throughput_benchmark
             return;
         printed = true;
         auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(testDuration).count();
-        benchmark_affinity::print_environment_once(cores, numThreads);
 
         std::cout << "==================================================================================\n";
         std::cout << "Benchmark: Throughput\n";
@@ -172,6 +170,7 @@ namespace throughput_benchmark
     void run_benchmark
     (
         std::size_t numThreads,
+        std::span<int const> cores,
         std::chrono::nanoseconds testDuration
     )
     {
@@ -197,7 +196,8 @@ namespace throughput_benchmark
             (
                 [&, threadId = index++](auto)
                 {
-                    benchmark_affinity::set_cpu_affinity(cores[threadId]);
+                    if (!cores.empty())
+                        bcpp::concurrency::benchmark::require_cpu_affinity(cores[threadId]);
                     std::vector<std::uint64_t> localSelectedCount(capacity, 0);
                     std::uint64_t localThreadSelectionCount = 0;
 
@@ -256,10 +256,11 @@ namespace throughput_benchmark
     void benchmark
     (
         std::size_t numThreads,
+        std::span<int const> cores,
         std::chrono::nanoseconds testDuration
     )
     {
-        print_throughput_configuration_once(testDuration, numThreads);
+        print_throughput_configuration_once(testDuration);
 
         std::cout << "==================================================================================\n";
         std::cout << "Algorithm: " << algorithm_name<Algorithm>() << "\n";
@@ -275,7 +276,7 @@ namespace throughput_benchmark
         );
 
         for (auto i = 1ull; i <= numThreads; ++i)
-            run_benchmark<Algorithm>(i, testDuration);
+            run_benchmark<Algorithm>(i, cores, testDuration);
     }
 
 } // namespace throughput_benchmark

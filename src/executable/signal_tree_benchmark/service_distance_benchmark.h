@@ -330,6 +330,7 @@ namespace service_distance_benchmark
     void run_benchmark
     (
         std::size_t numThreads,
+        std::span<int const> cores,
         std::chrono::nanoseconds testDuration
     )
     {
@@ -388,7 +389,8 @@ namespace service_distance_benchmark
             (
                 [&, threadId = index++](auto)
                 {
-                    benchmark_affinity::set_cpu_affinity(cores[threadId]);
+                    if (!cores.empty())
+                        bcpp::concurrency::benchmark::require_cpu_affinity(cores[threadId]);
 
                     auto constexpr max_sample_count = std::size_t{1 << 20};
                     std::vector<std::uint64_t> localSample;
@@ -488,10 +490,10 @@ namespace service_distance_benchmark
     void benchmark
     (
         std::size_t numThreads,
+        std::span<int const> cores,
         std::chrono::nanoseconds testDuration
     )
     {
-        benchmark_affinity::print_environment_once(cores, numThreads);
         print_service_distribution_configuration_once(testDuration, numThreads);
 
         std::cout << "==================================================================================\n";
@@ -499,7 +501,7 @@ namespace service_distance_benchmark
         print_service_distribution_header();
 
         for (auto i = 1ull; i <= numThreads; ++i)
-            run_benchmark<Algorithm>(i, testDuration);
+            run_benchmark<Algorithm>(i, cores, testDuration);
     }
 
 

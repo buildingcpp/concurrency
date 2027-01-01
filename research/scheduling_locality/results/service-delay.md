@@ -89,8 +89,8 @@ The delay target needs only ST and WC. From the repository root run
 
 ```sh
 cmake -S . -B build/locality -DCMAKE_BUILD_TYPE=Release -DCONCURRENCY_BUILD_LOCALITY=ON
-cmake --build build/locality --target scheduling_delay -j
-bench=build/locality/bin/scheduling_delay
+cmake --build build/locality --target scheduling_delay_benchmark -j
+bench=build/locality/bin/scheduling_delay_benchmark
 "$bench" wc chain-first prefer exit 2 4 6 8 10 12 14 0
 taskset -c 15 python3 research/scheduling_locality/run_delay.py "$bench" --cpus 2 4 6 8 10 12 14 0 > delay.csv
 taskset -c 15 python3 research/scheduling_locality/run_delay.py "$bench" --cpus 2 4 6 8 10 12 14 0 --progress > progress.csv

@@ -72,8 +72,8 @@ The examples below use one logical CPU on each of eight physical cores.
 
 ```sh
 cmake -S . -B build/locality -DCMAKE_BUILD_TYPE=Release -DCONCURRENCY_BUILD_LOCALITY=ON
-cmake --build build/locality --target scheduling_locality -j
-bench=build/locality/bin/scheduling_locality
+cmake --build build/locality --target scheduling_locality_benchmark -j
+bench=build/locality/bin/scheduling_locality_benchmark
 "$bench" --check
 "$bench" st1 cross-tree follow 500 8 2 4 6 8 10 12 14 0
 ```

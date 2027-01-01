@@ -110,10 +110,10 @@ ran on distinct physical cores. CPU 15 shares a core with CPU 14.
 ```sh
 cmake -S . -B build/locality -DCMAKE_BUILD_TYPE=Release -DCONCURRENCY_BUILD_LOCALITY=ON \
   -DSIGNAL_TREE_BUILD_BENCHMARK=ON -DTBB_STRICT=OFF
-cmake --build build/locality --target scheduling_locality -j
-taskset -c 15 python3 research/scheduling_locality/run.py build/locality/bin/scheduling_locality \
+cmake --build build/locality --target scheduling_locality_benchmark -j
+taskset -c 15 python3 research/scheduling_locality/run.py build/locality/bin/scheduling_locality_benchmark \
   --cpus 2 4 6 8 10 12 14 0 --queues > locality.csv
-taskset -c 15 python3 research/scheduling_locality/run.py build/locality/bin/scheduling_locality \
+taskset -c 15 python3 research/scheduling_locality/run.py build/locality/bin/scheduling_locality_benchmark \
   --cpus 2 4 6 8 10 12 14 0 --queues --intermediate > scaling.csv
 ```
 

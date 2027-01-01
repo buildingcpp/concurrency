@@ -1,4 +1,4 @@
-#include "trial.h"
+#include "./trial.h"
 
 #include <library/work_contract.h>
 #ifdef LOCALITY_QUEUE_CONTROLS
@@ -35,12 +35,12 @@ namespace locality
             views.emplace_back(view);
         }
 
-        auto step = [&](std::size_t i, signal_id & hint)
+        auto step = [&](std::size_t i, signal_id & hint) -> std::size_t
         {
             auto selected = views[i].select(hint);
             if (not selected.valid())
                 return capacity;
-            auto id = static_cast<std::size_t>(selected);
+            auto id = static_cast<signal_id::value_type>(selected);
             if (partition)
                 id += i * width;
             if (not publisher.set(signal_id{graph.next_[id]}))
@@ -51,7 +51,7 @@ namespace locality
         {
             signal_id hint{0};
             for (auto id = publisher.select(hint); id.valid(); id = publisher.select(hint))
-                ++ready.at(static_cast<std::size_t>(id));
+                ++ready.at(static_cast<signal_id::value_type>(id));
         };
         // A partition has local IDs starting at zero. Publication always uses global IDs.
         measure(test, graph, partition ? 0 : width, step, drain);
@@ -180,7 +180,7 @@ try
         return 0;
     }
     if (argc < 7)
-        throw std::invalid_argument("Usage: scheduling_locality BACKEND LAYOUT POLICY MS RANGES CPU [CPU ...]");
+        throw std::invalid_argument("Usage: scheduling_locality_benchmark BACKEND LAYOUT POLICY MS RANGES CPU [CPU ...]");
 
     auto ms = number(argv[4]);
     if (ms == 0 || ms > 3'600'000)
@@ -189,7 +189,7 @@ try
     for (std::int32_t i = 6; i < argc; ++i)
     {
         auto cpu = number(argv[i]);
-        if (cpu >= CPU_SETSIZE || std::find(test.cpus_.begin(), test.cpus_.end(), cpu) != test.cpus_.end())
+        if (std::find(test.cpus_.begin(), test.cpus_.end(), cpu) != test.cpus_.end())
             throw std::invalid_argument("Expected distinct valid CPU numbers");
         test.cpus_.push_back(cpu);
     }

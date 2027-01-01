@@ -17,8 +17,7 @@
 // header or the frozen baseline copy depending on the target's include paths.
 #include <library/work_contract/work_contract_this.h>
 
-#include <sched.h>
-#include <pthread.h>
+#include "./cpu_affinity.h"
 
 #include <algorithm>
 #include <array>
@@ -28,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -46,56 +44,6 @@ namespace bcpp::concurrency::benchmark
     inline thread_local std::array<std::uint64_t, max_tasks> tls_execution_count{};
 
 
-    //=========================================================================
-    inline bool set_cpu_affinity(int core) noexcept
-    {
-        cpu_set_t cpuSet;
-        CPU_ZERO(&cpuSet);
-        CPU_SET(core, &cpuSet);
-        return (pthread_setaffinity_np(pthread_self(), sizeof(cpuSet), &cpuSet) == 0);
-    }
-
-
-    //=========================================================================
-    // parse a Linux cpu list ("0-1,4,6-7") into individual logical cpu ids.
-    inline void parse_cpu_list(std::string const & s, std::vector<int> & out)
-    {
-        std::size_t i = 0;
-        while (i < s.size())
-        {
-            if (s[i] < '0' || s[i] > '9')
-            {
-                ++i;
-                continue;
-            }
-            auto j = i;
-            while (j < s.size() && s[j] >= '0' && s[j] <= '9')
-                ++j;
-            int lo = std::atoi(s.substr(i, j - i).c_str());
-            int hi = lo;
-            if (j < s.size() && s[j] == '-')
-            {
-                auto k = j + 1;
-                auto m = k;
-                while (m < s.size() && s[m] >= '0' && s[m] <= '9')
-                    ++m;
-                if (m > k)
-                    hi = std::atoi(s.substr(k, m - k).c_str());
-                j = m;
-            }
-            for (auto c = lo; c <= hi; ++c)
-                out.push_back(c);
-            i = j;
-        }
-    }
-
-
-    //=========================================================================
-    // which physical cores to run on.  on a hybrid (P/E) part the two kinds are
-    // told apart by SMT: a performance core exposes 2+ thread siblings, an
-    // efficiency core exposes 1.  'all' keeps one thread per physical core.
-    enum class core_selection { all, performance, efficiency };
-
     inline char const * name_of(core_selection sel) noexcept
     {
         switch (sel)
@@ -104,54 +52,6 @@ namespace bcpp::concurrency::benchmark
             case core_selection::efficiency:  return "efficiency";
             default:                          return "all-physical";
         }
-    }
-
-
-    //=========================================================================
-    // representative logical cpu ids -- the lowest-numbered SMT sibling of each
-    // physical core -- optionally filtered to a core kind.  no two returned ids
-    // share a physical core.  falls back to every logical cpu if topology is
-    // unavailable, and to all-physical if a kind filter matches nothing (e.g.
-    // asking for E-cores on a non-hybrid part).
-    inline std::vector<int> detect_cores(core_selection sel)
-    {
-        std::vector<int> cores;
-        auto hw = std::max(1u, std::thread::hardware_concurrency());
-        bool topologyOk = false;
-        for (auto cpu = 0u; cpu < hw; ++cpu)
-        {
-            auto path = "/sys/devices/system/cpu/cpu" + std::to_string(cpu)
-                      + "/topology/thread_siblings_list";
-            std::ifstream in(path);
-            if (not in)
-                continue;
-            topologyOk = true;
-            std::string line;
-            std::getline(in, line);
-            std::vector<int> siblings;
-            parse_cpu_list(line, siblings);
-            auto rep = (int)cpu;
-            for (auto s : siblings)
-                rep = std::min(rep, s);
-            if (rep != (int)cpu)                    // keep the lowest sibling only
-                continue;
-            bool isPerformance = (siblings.size() > 1);   // SMT => P-core
-            bool keep = (sel == core_selection::all)
-                     || (sel == core_selection::performance && isPerformance)
-                     || (sel == core_selection::efficiency && not isPerformance);
-            if (keep)
-                cores.push_back((int)cpu);
-        }
-        if (not topologyOk)                         // container / unknown topology
-        {
-            for (auto c = 0u; c < hw; ++c)
-                cores.push_back((int)c);
-        }
-        else if (cores.empty() && sel != core_selection::all)  // filter matched none
-        {
-            return detect_cores(core_selection::all);
-        }
-        return cores;
     }
 
 
@@ -296,7 +196,7 @@ namespace bcpp::concurrency::benchmark
                         [&, t]()
                         {
                             if (not cores.empty())
-                                set_cpu_affinity(cores[t % cores.size()]);
+                                require_cpu_affinity(cores[t % cores.size()]);
                             typename Adapter::hint_type hint{0};
                             tls_execution_count.fill(0);
                             ready.fetch_add(1, std::memory_order_release);
@@ -414,7 +314,9 @@ namespace bcpp::concurrency::benchmark
                 positional.push_back(std::move(a));
         }
 
-        cfg.cores = detect_cores(cfg.selection);
+        if (cfg.help)
+            return cfg;
+        cfg.cores = get_physical_cpus(cfg.selection);
 
         if (positional.size() > 0)
             cfg.duration = std::chrono::milliseconds(std::max(1, std::atoi(positional[0].c_str())));
@@ -437,7 +339,7 @@ namespace bcpp::concurrency::benchmark
         if (cfg.threadCounts.empty())
         {
             // default sweep spans one thread per selected core
-            auto n = cfg.cores.size();
+            auto n = cfg.cores.empty() ? std::max(1u, std::thread::hardware_concurrency()) : cfg.cores.size();
             for (auto t = 1ull; t <= n; ++t)
                 cfg.threadCounts.push_back((std::size_t)t);
         }
