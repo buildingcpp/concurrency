@@ -11,5 +11,6 @@ INTERFACE
 target_link_libraries(signal_tree
 INTERFACE
     include
+    system
     Threads::Threads
 )

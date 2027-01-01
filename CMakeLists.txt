@@ -17,9 +17,6 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# Let the build configuration choose the optimization level, including for sanitizers.
-add_compile_options(-Wall $<$<CONFIG:Release>:-g>)
-
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -32,9 +29,25 @@ if (NOT TARGET include)
     FetchContent_Declare(
         include
         GIT_REPOSITORY https://github.com/buildingcpp/include.git
-        GIT_TAG 531370628624c8764761598eac500c549fd018af
+        GIT_TAG 37eb6ee39e8804b4facf3bf8b9731482a74a95b7
     )
     FetchContent_MakeAvailable(include)
+endif()
+
+if (SIGNAL_TREE_BUILD_TESTS OR WORK_CONTRACT_BUILD_TESTS)
+    enable_testing()
+endif()
+
+if (NOT TARGET system)
+    if (PROJECT_IS_TOP_LEVEL AND SIGNAL_TREE_BUILD_TESTS)
+        set(SYSTEM_BUILD_TESTS ON)
+    endif()
+    FetchContent_Declare(
+        system
+        GIT_REPOSITORY https://github.com/buildingcpp/system.git
+        GIT_TAG e3764a1aacbef374ab5b53a5b6605bcf669cbd5a
+    )
+    FetchContent_MakeAvailable(system)
 endif()
 
 if (SIGNAL_TREE_BUILD_BENCHMARK)
@@ -42,18 +55,6 @@ if (SIGNAL_TREE_BUILD_BENCHMARK)
     set(TBB_EXAMPLES OFF CACHE BOOL "" FORCE)
     option(TBB_STRICT "Treat oneTBB warnings as errors" OFF)
 
-    # buildingcpp/system loads its dependency helper from this directory.
-    FetchContent_Declare(
-        scripts
-        GIT_REPOSITORY https://github.com/buildingcpp/scripts.git
-        GIT_TAG 7a6f864cf51debb31a151483d7c5167e84de8663
-        SOURCE_DIR "${CMAKE_BINARY_DIR}/scripts-src"
-    )
-    FetchContent_Declare(
-        system
-        GIT_REPOSITORY https://github.com/buildingcpp/system.git
-        GIT_TAG bb35a78529c744fc4b1d1890a12d7a51b445be2c
-    )
     FetchContent_Declare(
         oneTBB
         GIT_REPOSITORY https://github.com/uxlfoundation/oneTBB.git
@@ -75,7 +76,7 @@ if (SIGNAL_TREE_BUILD_BENCHMARK)
         GIT_TAG 9a06cd191f3226d4b77a1bc304df991ab470246f
     )
 
-    FetchContent_MakeAvailable(system oneTBB fmt concurrentqueue lockfree)
+    FetchContent_MakeAvailable(oneTBB fmt concurrentqueue lockfree)
 endif()
 
 find_package(Threads REQUIRED)
@@ -84,9 +85,8 @@ set(_concurrency_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
 set(_signal_tree_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
 set(_work_contract_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
 
-if (SIGNAL_TREE_BUILD_TESTS OR WORK_CONTRACT_BUILD_TESTS)
-    enable_testing()
-endif()
+# Keep Concurrency's compiler options out of fetched dependencies.
+add_compile_options(-Wall $<$<CONFIG:Release>:-g>)
 
 add_subdirectory(src)
 
