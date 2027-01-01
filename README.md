@@ -2,10 +2,9 @@
 
 [![CI](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/buildingcpp/concurrency/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/buildingcpp/concurrency)](https://github.com/buildingcpp/concurrency/releases/latest)
-
-The [CI matrix](.github/workflows/ci.yml) includes Linux x86-64 (GCC and Clang),
-Linux ARM64 (GCC), and macOS ARM64 (Apple Clang). It also includes Linux
-sanitizer builds and a standalone CMake consumer on both operating systems.
+[![C++20](https://img.shields.io/badge/C%2B%2B20-00599C?logo=cplusplus&logoColor=white)](#use-with-cmake)
+[![Linux](https://img.shields.io/badge/Linux-333333?logo=linux&logoColor=white)](#use-with-cmake)
+[![macOS 14.4+](https://img.shields.io/badge/macOS%2014.4%2B-333333?logo=apple&logoColor=white)](#use-with-cmake)
 
 Building C++ Concurrency provides two C++20 libraries for low-latency
 readiness tracking and work scheduling.
@@ -96,6 +95,10 @@ when upgrading from v0.1.0.** See the [upgrade notes](CHANGELOG.md#upgrading-fro
 before changing the pin.
 
 ## Build and test
+
+The [CI matrix](.github/workflows/ci.yml) includes Linux x86-64 (GCC and Clang),
+Linux ARM64 (GCC), and macOS ARM64 (Apple Clang). It also includes Linux
+sanitizer builds and a standalone CMake consumer on both operating systems.
 
 The [validation report](validation/results/2026-12-29/README.md) compares
 the blocking protocols in v0.1.0 and v0.2.0 and includes the overnight
