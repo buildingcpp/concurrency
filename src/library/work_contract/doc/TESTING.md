@@ -22,15 +22,14 @@ ctest --test-dir build --repeat until-fail:20 --output-on-failure \
     -R '^(work_contract|generation|concurrency_api|blocking)_test$'
 ```
 
-## Concurrency soak test
+## Signal counts, inbox order and contract reuse
 
-With both test suites enabled, CTest runs one round of the
-[concurrency soak test](../../../test/concurrency_soak_test.cpp). Pass a
-duration in seconds to repeat complete rounds in one process. For eight hours,
-run the following from the repository root after building.
+With both test suites enabled, CTest runs one round of
+[`signal_and_contract_test`](../../../test/signal_and_contract_test.cpp).
+To repeat rounds for eight hours, run the overnight target.
 
 ```sh
-build/bin/concurrency_soak_test 28800 > build/soak.log 2>&1
+cmake --build build --target overnight_signal_and_contract_test
 ```
 
 Four producers and four workers check successful publications against
@@ -39,9 +38,9 @@ selections per ID at depths 0–3. They also process 100,000 messages across
 Each round checks per-inbox order and callback exclusion, holds the last
 callback open during release, then refills every slot and retries stale handles.
 
-The test logs cumulative counts and Linux resident memory after the first
-round and about once a minute. A mismatch or a round lasting over 60 seconds
-fails the run. Look for a final `PASS` and a zero exit status.
+The test logs cumulative counts after the first round and about once a minute.
+A mismatch or a round lasting over 60 seconds fails the run. Look for a final
+`PASS` and a zero exit status.
 
 The [December 28–29, 2026 run](../../../../validation/results/2026-12-29/README.md)
 passed 142,635 rounds in 9 h 25 min 24 s. The [validation guide](../../../../validation/README.md)

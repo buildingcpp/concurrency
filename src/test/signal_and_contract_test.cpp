@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
-#include <fstream>
 #include <future>
 #include <iostream>
 #include <latch>
@@ -293,14 +292,7 @@ namespace
         std::cout << status << " seconds=" << std::chrono::duration_cast<std::chrono::seconds>(elapsed).count()
                   << " rounds=" << rounds << " selected=" << selected
                   << " delivered=" << rounds * 2 * producerCount * itemsPerProducer
-                  << " slots_reused=" << rounds * 2 * inboxCount;
-
-        std::ifstream stats("/proc/self/status");
-        std::string line;
-        while (std::getline(stats, line))
-            if (line.starts_with("VmRSS:") || line.starts_with("VmHWM:"))
-                std::cout << ' ' << line;
-        std::cout << std::endl;
+                  << " slots_reused=" << rounds * 2 * inboxCount << std::endl;
     }
 }
 
@@ -315,7 +307,7 @@ int main(int argc, char ** argv)
         auto parsed = std::from_chars(argument.data(), end, seconds);
         if (argc != 2 || parsed.ec != std::errc{} || parsed.ptr != end || seconds == 0)
         {
-            std::cerr << "Usage: concurrency_soak_test [positive-seconds]\n";
+            std::cerr << "Usage: signal_and_contract_test [positive-seconds]\n";
             return EXIT_FAILURE;
         }
     }

@@ -56,7 +56,7 @@ production code was unchanged from the overnight run.
 
 The following runs were made while packaging the evidence on December 27
 against `9c8e225`. They are separate from the overnight run. Each CTest
-suite includes just one round of the soak test. Local build directory
+suite includes just one round of concurrency validation. Local build directory
 prefixes in all CTest logs have been replaced with relative paths.
 
 | Record | Result | Scope |
@@ -78,19 +78,19 @@ The [GCC Release job](https://github.com/buildingcpp/concurrency/actions/runs/52
 at `7127bf1` passed **14/14 tests** on GitHub's Ubuntu 24.04 ARM64 runner.
 The [log excerpt](arm64.log) records the revision, `aarch64` architecture,
 GCC 13.3.0, CMake 3.31.6, individual CTest results and consumer build.
-CTest included a single soak round and the process-sharing test. The job
+CTest included one round of concurrency validation and the process-sharing test. The job
 also ran the [separate CMake consumer](../../../src/test/consumer/CMakeLists.txt)
 successfully.
 The overnight run, sanitizer builds and instrumented replays above ran on x86-64.
 
 ## Verify the records
 
-From the repository root, check the archived files and recompute the
-[soak summary](soak-summary.txt) without rerunning the workload.
+From the repository root, verify the archived files and check the cumulative
+counts in the [original summary](soak-summary.txt).
 
 ```sh
 (cd validation/results/2026-12-27 && sha256sum -c SHA256SUMS)
-python3 validation/check_soak.py validation/results/2026-12-27/overnight-20261226.log
+python3 validation/check_concurrency_log.py validation/results/2026-12-27/overnight-20261226.log
 ```
 
 These runs cover selected thread orderings on Linux. The 50 ms timed retries can

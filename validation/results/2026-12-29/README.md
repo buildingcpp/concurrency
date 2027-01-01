@@ -91,7 +91,7 @@ first and the futex second. A run of v0.1.0 can take six minutes.
 
 ## Overnight run on Linux x86-64
 
-The [test](../../../src/test/concurrency_soak_test.cpp) checks successful
+The [test](../../../src/test/signal_and_contract_test.cpp) checks successful
 publications and selections per ID at depths 0–3. It then checks per-inbox
 delivery order, callback exclusion, release and slot reuse under polling
 and 50 ms timed waits. Timed retries can mask a late wake, which is why
@@ -135,7 +135,7 @@ earlier blocking protocol.
 | [Native ARM64](arm64.log) | [GCC Release job](https://github.com/buildingcpp/concurrency/actions/runs/52455680392/job/162272200776) on Ubuntu 24.04 ARM64 passed 14/14 and ran the separate CMake consumer. |
 | [Clang CI](https://github.com/buildingcpp/concurrency/actions/runs/52455680392/job/162272200365) | Replayed the forced schedules and all three controls on Linux x86-64. |
 
-Each CTest suite includes one soak round. The multi-hour test and local
+Each CTest suite includes one round of concurrency validation. The multi-hour test and local
 Clang 21.1.8 builds ran on x86-64. The local logs omit machine-specific
 directory prefixes. The ARM64 file is an excerpt from the hosted job.
 
@@ -145,7 +145,7 @@ Run from the repository root.
 
 ```sh
 (cd validation/results/2026-12-29 && sha256sum -c SHA256SUMS)
-python3 validation/check_soak.py validation/results/2026-12-29/overnight-20261228.log
+python3 validation/check_concurrency_log.py validation/results/2026-12-29/overnight-20261228.log
 ctest --test-dir build/release --no-tests=error --output-on-failure -j2 \
     --repeat until-fail:100 -R '^(generation|blocking_signal_set|process_shared_signal_set|blocking)_test$'
 ```

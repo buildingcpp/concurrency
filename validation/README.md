@@ -3,19 +3,21 @@
 [December 28–29, 2026 results and logs](results/2026-12-29/README.md) ·
 [December 26–27, 2026 results for the earlier protocol](results/2026-12-27/README.md)
 
-These tests check correctness under contention. Each exercise answers a
-different question.
+Targets ending in `_test` check correctness. Targets ending in `_benchmark`
+measure performance. The `overnight_` prefix marks an opt-in run of a test.
+Library `validation/` headers check contracts at compile time. The scripts
+in this directory check recorded results and replay thread interleavings.
 
 | Exercise | What a pass establishes for that run |
 |---|---|
-| [Soak test](#soak-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
+| [Signal and contract test](#signal-and-contract-test) | Each round accounted for signals by ID, delivered every inbox message in order and recycled every slot. |
 | [Regression tests](#regression-tests) | Two specific races completed with the expected IDs, hint and contract lifetime. |
 | [Forced interleavings](#forced-interleavings) | Twenty-three orderings include a suspended publisher and a second publisher that returns while the first remains suspended. |
-| [Deliberate regressions](#deliberate-regressions) | The regression tests detected three known defects introduced in temporary copies. |
+| [Deliberate regressions](#deliberate-regressions) | The tests must detect four deliberate defects introduced in temporary copies. |
 
 All commands start at the repository root. Use Linux with C++20 and
-CMake 3.21 or newer. See the [offline build instructions](../README.md#build-and-test)
-for the pinned dependency. To replay a historical run, use the revisions
+CMake 3.21 or newer. See the [build instructions](../README.md#build-and-test)
+for the Include and System checkouts. To replay a historical run, use the revisions
 identified in its report.
 
 ```sh
@@ -24,11 +26,15 @@ cmake --build build/release --parallel 4
 ctest --test-dir build/release --no-tests=error --output-on-failure
 ```
 
-## Soak test
+## Signal and contract test
 
-CTest runs [one round](../src/test/concurrency_soak_test.cpp) when both
-test suites are enabled. A positive duration in seconds repeats complete
-rounds in one process. Each round creates new trees, groups and threads.
+CTest runs [one round](../src/test/signal_and_contract_test.cpp) when both
+test suites are enabled. Each round creates new trees, groups and threads.
+For eight hours of repeated rounds in one process, run this target explicitly.
+
+```sh
+cmake --build build/release --target overnight_signal_and_contract_test
+```
 
 1. **Signal accounting.** At each depth from 0 through 3, four producers
    make 25,000 attempts each across two trees. They alternate between eight
@@ -49,17 +55,17 @@ rounds in one process. Each round creates new trees, groups and threads.
    release the replacements. Destroying the replacements must produce exactly
    1,024 terminal actions in each mode.
 
-A round that takes over 60 seconds fails. The duration is checked between
-rounds. For the recorded duration, run the executable directly and check
-its exit status before inspecting the log.
+A round that takes over 60 seconds fails. The test checks elapsed time between
+rounds. To choose a different duration, pass the number of seconds directly
+to the executable. The recorded run used 33,924 seconds.
 
 ```sh
-build/release/bin/concurrency_soak_test 33924 > build/soak.log 2>&1 &&
-    python3 validation/check_soak.py build/soak.log
+build/release/bin/signal_and_contract_test 33924 > build/concurrency.log 2>&1 &&
+    python3 validation/check_concurrency_log.py build/concurrency.log
 ```
 
-The [log checker](check_soak.py) checks the final `PASS`, progress, bounds on
-successful sets and per-round totals. It summarizes Linux resident memory.
+The [log checker](check_concurrency_log.py) checks the final `PASS`, progress, bounds on
+successful sets and per-round totals.
 The executable checks the individual IDs and messages. The log retains
 cumulative counters only.
 
@@ -122,15 +128,18 @@ A and checks for the exact ID and an empty set. The selector's own 15-second
 deadline cannot supply a successful retry in that window. The three seconds
 are a test timeout, not a bound on wakeup latency. Both wait mechanisms run
 in threads in one process. The [fork test](../src/test/signal_tree/process_shared_signal_set_test.cpp)
-separately checks delivery between processes.
+checks parent-to-child signal delivery. The System futex test checks a single wake
+reaches two children through a different mapping of the same addressable storage.
 
-Use Python 3, GNU patch and a compiler with both sanitizer runtimes. If
-using an offline build, pass the unpacked include repository in place of
-`build/release/_deps/include-src`. This command also runs the three controls below.
+Use Python 3, GNU patch and a compiler with both sanitizer runtimes. Configuring
+the project populates both pinned dependencies under `build/_deps`. For a different
+build directory, pass its `_deps/include-src` and `--system <build-dir>/_deps/system-src`
+to the runner. The runner also exercises the four controls below.
 The Clang Release job in [CI](../.github/workflows/ci.yml) runs this command.
 
 ```sh
-ASAN_OPTIONS=detect_leaks=0 python3 validation/run_interleavings.py build/release/_deps/include-src
+cmake -S . -B build
+ASAN_OPTIONS=detect_leaks=0 python3 validation/run_interleavings.py
 ```
 
 ## Deliberate regressions
@@ -141,13 +150,15 @@ copy. The waiter must miss the test window and receive the ID when the
 publisher resumes. This isolates the ordering change without reconstructing
 the previous release.
 
-The runner applies [two changes](mutations.patch) to a second copy. One
-makes a failed selection change the live selector's hint state. The other
+The runner applies [three changes](mutations.patch) to a second copy. One
+makes a failed selection change the live selector's hint state. Another
 offers a slot for reuse before the release handler returns. The patch limits
 the generation executable to the affected test so unrelated stress tests
-never run against the broken slot lifecycle.
+never run against the broken slot lifecycle. The third makes the kernel wake
+process-private. Both children waiting on a second mapping must then miss the
+broadcast, and the wake-all test must fail.
 
-**Expect three failure messages in this section of the output.** Each altered
+**Expect four failure messages in this section of the output.** Each altered
 executable must exit with status 1 and report its specific failed check.
 An unexpected pass, a crash, a timeout or a different failure makes the
 runner fail.
