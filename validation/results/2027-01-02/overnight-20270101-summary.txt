@@ -1,0 +1,2 @@
+PASS 481 samples, 28,800 seconds, 142,910 rounds
+32,408,002,838 selections, 28,582,000,000 messages, 292,679,680 slots reused

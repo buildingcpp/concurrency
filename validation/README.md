@@ -1,5 +1,6 @@
 # Concurrency validation
 
+[January 1–2, 2027 results and logs](results/2027-01-02/README.md) ·
 [December 28–29, 2026 results and logs](results/2026-12-29/README.md) ·
 [December 26–27, 2026 results for the earlier protocol](results/2026-12-27/README.md)
 
@@ -57,10 +58,10 @@ cmake --build build/release --target overnight_signal_and_contract_test
 
 A round that takes over 60 seconds fails. The test checks elapsed time between
 rounds. To choose a different duration, pass the number of seconds directly
-to the executable. The recorded run used 33,924 seconds.
+to the executable. The January 1–2 run used 28,800 seconds.
 
 ```sh
-build/release/bin/signal_and_contract_test 33924 > build/concurrency.log 2>&1 &&
+build/release/bin/signal_and_contract_test 28800 > build/concurrency.log 2>&1 &&
     python3 validation/check_concurrency_log.py build/concurrency.log
 ```
 
@@ -165,10 +166,9 @@ runner fail.
 
 ## Sanitizer builds
 
-These commands reproduce the regular CTest configurations used for the
-[recorded runs](results/2026-12-29/README.md). The sanitizer builds leave
-the optional scheduling locality experiments off. As in [CI](../.github/workflows/ci.yml),
-the TSan run excludes the process-sharing test that calls `fork()`.
+The sanitizer builds leave the optional scheduling locality experiments off.
+As in [CI](../.github/workflows/ci.yml), the TSan run excludes the two tests
+that call `fork()`.
 
 ```sh
 cmake -S . -B build/asan-ubsan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -181,5 +181,5 @@ cmake -S . -B build/tsan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=thread"
 cmake --build build/tsan --parallel 4
 TSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/tsan --no-tests=error \
-    --output-on-failure -E '^process_shared_signal_set_test$'
+    --output-on-failure -E '^(process_shared_signal_set_test|bcpp_system_futex_test)$'
 ```

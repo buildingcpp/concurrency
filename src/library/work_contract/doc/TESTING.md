@@ -42,7 +42,7 @@ The test logs cumulative counts after the first round and about once a minute.
 A mismatch or a round lasting over 60 seconds fails the run. Look for a final
 `PASS` and a zero exit status.
 
-The [December 28–29, 2026 run](../../../../validation/results/2026-12-29/README.md)
-passed 142,635 rounds in 9 h 25 min 24 s. The [validation guide](../../../../validation/README.md)
+The [January 1–2, 2027 run](../../../../validation/results/2027-01-02/README.md)
+passed 142,910 rounds in eight hours. The [validation guide](../../../../validation/README.md)
 explains how to check the log and replay scheduling, release and reuse
 at specific points inside a temporary copy of the library.

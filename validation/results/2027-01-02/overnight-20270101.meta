@@ -1,0 +1,14 @@
+started=2027-01-01T22:00:00-05:00
+library_commit=ae58b04062d6033321c364e427f91fbe5f20b35e
+include_commit=37eb6ee39e8804b4facf3bf8b9731482a74a95b7
+system_commit=e3764a1aacbef374ab5b53a5b6605bcf669cbd5a
+binary_sha256=595c70ab1227761ff3a713a97f429e34edfd14c048b28c3bee4276e2e6cb8631
+platform=Linux 7.0.0-56-generic x86_64
+cpu=13th Gen Intel(R) Core(TM) i9-13900HX
+compiler=15.2.0
+cmake=cmake version 4.2.3
+build=Release -O3 -DNDEBUG -std=c++20 -Wall -g
+command=release/bin/signal_and_contract_test 28800
+limits=CPUQuota 400%, MemoryMax 1 GiB, Nice 10
+finished=2027-01-02T06:00:00-05:00
+exit_status=0

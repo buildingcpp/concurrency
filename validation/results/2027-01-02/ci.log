@@ -1,0 +1,142 @@
+GCC Release (job 164675416885)
+ 1/16 Test  #1: file_descriptor_test .............   Passed    0.00 sec
+ 2/16 Test  #2: bcpp_system_futex_test ...........   Passed    0.05 sec
+ 3/16 Test  #3: work_contract_test ...............   Passed    0.05 sec
+ 4/16 Test  #4: generation_test ..................   Passed    0.13 sec
+ 5/16 Test  #5: api_test .........................   Passed    0.00 sec
+ 6/16 Test  #6: lifecycle_test ...................   Passed    0.00 sec
+ 7/16 Test  #7: concurrency_api_test .............   Passed    0.01 sec
+ 8/16 Test  #8: blocking_test ....................   Passed    0.21 sec
+ 9/16 Test  #9: introduction_example_test ........   Passed    0.00 sec
+10/16 Test #10: signal_and_contract_test .........   Passed    0.10 sec
+11/16 Test #11: signal_tree_test .................   Passed    0.00 sec
+12/16 Test #12: signal_set_test ..................   Passed    0.00 sec
+13/16 Test #13: blocking_signal_set_test .........   Passed    0.26 sec
+14/16 Test #14: process_shared_signal_set_test ...   Passed    0.00 sec
+15/16 Test #15: selection_contract_test ..........   Passed    0.06 sec
+16/16 Test #16: signal_tree_concurrency_test .....   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 16
+Total Test time (real) =   0.98 sec
+
+GCC Release (ARM64) (job 164675416851)
+ 1/16 Test  #1: file_descriptor_test .............   Passed    0.00 sec
+ 2/16 Test  #2: bcpp_system_futex_test ...........   Passed    0.05 sec
+ 3/16 Test  #3: work_contract_test ...............   Passed    0.06 sec
+ 4/16 Test  #4: generation_test ..................   Passed    0.24 sec
+ 5/16 Test  #5: api_test .........................   Passed    0.00 sec
+ 6/16 Test  #6: lifecycle_test ...................   Passed    0.00 sec
+ 7/16 Test  #7: concurrency_api_test .............   Passed    0.01 sec
+ 8/16 Test  #8: blocking_test ....................   Passed    0.21 sec
+ 9/16 Test  #9: introduction_example_test ........   Passed    0.00 sec
+10/16 Test #10: signal_and_contract_test .........   Passed    0.12 sec
+11/16 Test #11: signal_tree_test .................   Passed    0.00 sec
+12/16 Test #12: signal_set_test ..................   Passed    0.00 sec
+13/16 Test #13: blocking_signal_set_test .........   Passed    0.15 sec
+14/16 Test #14: process_shared_signal_set_test ...   Passed    0.00 sec
+15/16 Test #15: selection_contract_test ..........   Passed    0.06 sec
+16/16 Test #16: signal_tree_concurrency_test .....   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 16
+Total Test time (real) =   0.93 sec
+
+Apple Clang Release (macOS ARM64) (job 164675416889)
+ 1/18 Test  #1: file_descriptor_test ...............   Passed    0.01 sec
+ 2/18 Test  #2: bcpp_system_futex_test .............   Passed    0.09 sec
+ 3/18 Test  #3: work_contract_test .................   Passed    0.09 sec
+ 4/18 Test  #4: generation_test ....................   Passed    0.25 sec
+ 5/18 Test  #5: api_test ...........................   Passed    0.01 sec
+ 6/18 Test  #6: lifecycle_test .....................   Passed    0.01 sec
+ 7/18 Test  #7: concurrency_api_test ...............   Passed    0.03 sec
+ 8/18 Test  #8: blocking_test ......................   Passed    0.42 sec
+ 9/18 Test  #9: introduction_example_test ..........   Passed    0.00 sec
+10/18 Test #10: signal_and_contract_test ...........   Passed    0.22 sec
+11/18 Test #11: signal_tree_test ...................   Passed    0.01 sec
+12/18 Test #12: signal_set_test ....................   Passed    0.02 sec
+13/18 Test #13: blocking_signal_set_test ...........   Passed    3.23 sec
+14/18 Test #14: process_shared_signal_set_test .....   Passed    0.01 sec
+15/18 Test #15: selection_contract_test ............   Passed    0.12 sec
+16/18 Test #16: signal_tree_concurrency_test .......   Passed    0.01 sec
+17/18 Test #17: scheduling_locality_layouts_test ...   Passed    0.04 sec
+18/18 Test #18: scheduling_delay_test ..............   Passed    0.01 sec
+100% tests passed out of 18
+Total Test time (real) =   4.59 sec
+1/1 Test #14: process_shared_signal_set_test ...   Passed    0.01 sec
+100% tests passed out of 1
+Total Test time (real) =   0.01 sec
+
+AddressSanitizer + UBSan (job 164675416950)
+ 1/16 Test  #1: file_descriptor_test .............   Passed    0.01 sec
+ 2/16 Test  #2: bcpp_system_futex_test ...........   Passed    0.05 sec
+ 3/16 Test  #3: work_contract_test ...............   Passed    0.07 sec
+ 4/16 Test  #4: generation_test ..................   Passed    0.32 sec
+ 5/16 Test  #5: api_test .........................   Passed    0.01 sec
+ 6/16 Test  #6: lifecycle_test ...................   Passed    0.01 sec
+ 7/16 Test  #7: concurrency_api_test .............   Passed    0.02 sec
+ 8/16 Test  #8: blocking_test ....................   Passed    0.22 sec
+ 9/16 Test  #9: introduction_example_test ........   Passed    0.01 sec
+10/16 Test #10: signal_and_contract_test .........   Passed    0.18 sec
+11/16 Test #11: signal_tree_test .................   Passed    0.01 sec
+12/16 Test #12: signal_set_test ..................   Passed    0.01 sec
+13/16 Test #13: blocking_signal_set_test .........   Passed    0.15 sec
+14/16 Test #14: process_shared_signal_set_test ...   Passed    0.01 sec
+15/16 Test #15: selection_contract_test ..........   Passed    0.75 sec
+16/16 Test #16: signal_tree_concurrency_test .....   Passed    0.02 sec
+100% tests passed, 0 tests failed out of 16
+Total Test time (real) =   1.91 sec
+
+ThreadSanitizer (job 164675416743)
+ 1/14 Test  #1: file_descriptor_test .............   Passed    0.01 sec
+ 2/14 Test  #2: work_contract_test ...............   Passed    0.34 sec
+ 3/14 Test  #3: generation_test ..................   Passed    2.33 sec
+ 4/14 Test  #4: api_test .........................   Passed    0.02 sec
+ 5/14 Test  #5: lifecycle_test ...................   Passed    0.01 sec
+ 6/14 Test  #6: concurrency_api_test .............   Passed    0.07 sec
+ 7/14 Test  #7: blocking_test ....................   Passed    0.23 sec
+ 8/14 Test  #8: introduction_example_test ........   Passed    0.01 sec
+ 9/14 Test  #9: signal_and_contract_test .........   Passed    0.63 sec
+10/14 Test #10: signal_tree_test .................   Passed    0.01 sec
+11/14 Test #11: signal_set_test ..................   Passed    0.02 sec
+12/14 Test #12: blocking_signal_set_test .........   Passed    0.18 sec
+13/14 Test #13: selection_contract_test ..........   Passed    0.93 sec
+14/14 Test #14: signal_tree_concurrency_test .....   Passed    0.04 sec
+100% tests passed, 0 tests failed out of 14
+Total Test time (real) =   4.91 sec
+
+Clang Release (job 164675416552)
+ 1/18 Test  #1: file_descriptor_test ...............   Passed    0.00 sec
+ 2/18 Test  #2: bcpp_system_futex_test .............   Passed    0.05 sec
+ 3/18 Test  #3: work_contract_test .................   Passed    0.08 sec
+ 4/18 Test  #4: generation_test ....................   Passed    0.24 sec
+ 5/18 Test  #5: api_test ...........................   Passed    0.00 sec
+ 6/18 Test  #6: lifecycle_test .....................   Passed    0.00 sec
+ 7/18 Test  #7: concurrency_api_test ...............   Passed    0.01 sec
+ 8/18 Test  #8: blocking_test ......................   Passed    0.21 sec
+ 9/18 Test  #9: introduction_example_test ..........   Passed    0.00 sec
+10/18 Test #10: signal_and_contract_test ...........   Passed    0.14 sec
+11/18 Test #11: signal_tree_test ...................   Passed    0.00 sec
+12/18 Test #12: signal_set_test ....................   Passed    0.00 sec
+13/18 Test #13: blocking_signal_set_test ...........   Passed    0.12 sec
+14/18 Test #14: process_shared_signal_set_test .....   Passed    0.00 sec
+15/18 Test #15: selection_contract_test ............   Passed    0.04 sec
+16/18 Test #16: signal_tree_concurrency_test .......   Passed    0.00 sec
+17/18 Test #17: scheduling_locality_layouts_test ...   Passed    0.03 sec
+18/18 Test #18: scheduling_delay_test ..............   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 18
+Total Test time (real) =   1.00 sec
+Forced schedules -O2
+PASS 100 rounds x 23 forced schedules (including 600 first and 600 second publications)
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined
+PASS 100 rounds x 23 forced schedules (including 600 first and 600 second publications)
+Forced schedules -O1 -g -fno-omit-frame-pointer -fsanitize=thread
+PASS 100 rounds x 23 forced schedules (including 600 first and 600 second publications)
+Deliberate regression interleavings.cpp
+[fail] waiter did not select before the publisher resumed
+PASS detected the expected regression (exit 1)
+Deliberate regression blocking_signal_set_test.cpp
+[fail] the retry must choose a live leaf and discard the failed attempt's hint state
+PASS detected the expected regression (exit 1)
+Deliberate regression futex_test.cpp
+[fail] one shared wake must release both children at another address
+PASS detected the expected regression (exit 1)
+Deliberate regression generation_test.cpp
+  FAIL: the slot stays occupied during the release handler
+PASS detected the expected regression (exit 1)

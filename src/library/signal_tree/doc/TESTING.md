@@ -19,6 +19,8 @@ ctest --test-dir build --repeat until-fail:20 --output-on-failure -R 'signal_|se
 
 The [concurrency validation guide](../../../../validation/README.md) covers
 per-ID accounting under contention and forced pauses during publication.
+The [January 1–2 results](../../../../validation/results/2027-01-02/README.md)
+include process-shared blocking tests on Linux and macOS.
 The [December 28–29 results](../../../../validation/results/2026-12-29/README.md)
 compare both blocking protocols with one and two publishers.
 
