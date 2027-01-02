@@ -1,18 +1,41 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-- Concurrency supports Linux and macOS 14.4 or later in all modes.
-  Polling and blocking use the same headers. Remove the former
-  `BCPP_CONCURRENCY_POLLING_ONLY` definition from consumer builds.
-  Apple Clang CI now runs the process-shared Signal Set tests on macOS.
+Signal Tree and Work Contract now support **Linux and macOS 14.4+**.
+On both platforms, processes can share a Signal Set and block until
+another process publishes a signal.
+[CMake](README.md#use-with-cmake) fetches pinned revisions of Include
+and System and links the full System library through `bcpp::signal_tree`.
+
+Work Contract adds [`balanced` and `low_latency` profiles](src/library/work_contract/doc/INTRODUCTION.md#creation-and-lifetime).
+Contract creation rotates the first tree it searches for a free slot.
+Under contention, [`schedule()`](src/library/work_contract/doc/CONCURRENCY.md#state-transitions)
+uses at most three compare-and-exchange attempts to update the slot.
+
+### Upgrading from 0.2.0
+
+- Rebuild all consumers together. Remove `BCPP_CONCURRENCY_POLLING_ONLY`.
+  Polling and blocking now use the same headers and platform requirements.
 - Replace `bcpp::concurrency::process_sharing` with `bcpp::interprocess_mode`
   from `<include/interprocess_mode.h>`. The enumerators remain `process_private`
   and `process_shared`.
-  Rebuild binaries that expose Signal Set instantiations across a library boundary.
-- Work Contract groups now admit exactly the configured number of live contracts.
-  Previous versions rounded capacity up to a whole signal tree. If an application
-  used those extra slots, request them explicitly. A capacity of zero admits no contracts.
+- Use `signal_tree_wrap_policy::no_wrap` only with depth-zero trees.
+  Multilevel trees now reject it at compile time.
+- Keep one [`signal_id` per worker per group](src/library/work_contract/doc/INTRODUCTION.md#execution)
+  and pass it by reference. Execution overloads without a hint are deprecated.
+- Work Contract groups now admit exactly the configured number of live
+  contracts. Request any extra slots previously supplied by rounding up
+  to a whole tree. Zero capacity admits no contracts.
+- `work_contract::release()` returns true only for the first release request.
+  A second request returns false even while the first is pending.
+
+### Validation
+
+The [eight-hour Linux x86-64 run](validation/results/2027-01-02/README.md)
+passed 142,910 rounds. Linux and macOS ARM64 both passed the process-shared
+blocking tests. All 6,900 forced interleavings passed across optimized,
+ASan/UBSan and TSan builds. The tests detected all four deliberate regressions.
 
 ## 0.2.0
 

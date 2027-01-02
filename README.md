@@ -65,8 +65,8 @@ macOS 14.4 or later. On macOS, set `CMAKE_OSX_DEPLOYMENT_TARGET` to at least
 `14.4` and use an SDK that provides `<os/os_sync_wait_on_address.h>`.
 The same build supports polling, in-process blocking and process-shared blocking.
 
-Pin a release tag in your application's `CMakeLists.txt`. This Linux example
-uses `v0.2.0` and assumes that your source file is named `main.cpp`.
+Pin a release tag in your application's `CMakeLists.txt`. This example
+uses `v0.3.0` and assumes that your source file is named `main.cpp`.
 
 ```cmake
 cmake_minimum_required(VERSION 3.21)
@@ -75,7 +75,7 @@ project(example LANGUAGES CXX)
 include(FetchContent)
 FetchContent_Declare(bcpp_concurrency
     GIT_REPOSITORY https://github.com/buildingcpp/concurrency.git
-    GIT_TAG refs/tags/v0.2.0
+    GIT_TAG refs/tags/v0.3.0
 )
 FetchContent_MakeAvailable(bcpp_concurrency)
 
@@ -83,16 +83,16 @@ add_executable(example main.cpp)
 target_link_libraries(example PRIVATE bcpp::concurrency)
 ```
 
-For macOS support before the next release, configure the application with
-`-DFETCHCONTENT_SOURCE_DIR_BCPP_CONCURRENCY=/path/to/concurrency`.
+On macOS, configure the application with `-DCMAKE_OSX_DEPLOYMENT_TARGET=14.4`
+or a later target.
 For an existing source tree, the [consumer example](src/test/consumer/CMakeLists.txt)
 uses `add_subdirectory`.
 
 During 0.x the public API and binary layout may change. Rebuild consumers
 when upgrading and use the same revision for processes sharing signal
-storage. **Process-shared blocking sets require a new blocking state
-when upgrading from v0.1.0.** See the [upgrade notes](CHANGELOG.md#upgrading-from-010)
-before changing the pin.
+storage. See the [v0.3.0 upgrade notes](CHANGELOG.md#upgrading-from-020)
+for the new sharing type and Work Contract changes. **If upgrading from
+v0.1.0, also [construct a new shared blocking state](CHANGELOG.md#upgrading-from-010).**
 
 ## Build and test
 
@@ -100,9 +100,10 @@ The [CI matrix](.github/workflows/ci.yml) includes Linux x86-64 (GCC and Clang),
 Linux ARM64 (GCC), and macOS ARM64 (Apple Clang). It also includes Linux
 sanitizer builds and a standalone CMake consumer on both operating systems.
 
-The [validation report](validation/results/2026-12-29/README.md) compares
-the blocking protocols in v0.1.0 and v0.2.0 and includes the overnight
-run, forced interleavings and sanitizer logs.
+The [v0.3.0 validation report](validation/results/2027-01-02/README.md)
+records 142,910 rounds of signal accounting, message delivery and contract
+reuse in eight hours. It includes the platform tests, sanitizer results
+and 6,900 forced interleavings.
 
 Applications link `bcpp::concurrency`. This revision fetches and links
 [buildingcpp/include](https://github.com/buildingcpp/include) and
